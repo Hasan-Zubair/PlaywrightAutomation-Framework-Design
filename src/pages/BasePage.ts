@@ -7,7 +7,7 @@ export class BasePage {
     this.page = page;
   }
 
-  async goToUrl(url: string) : Promise<void> {
+  async goToUrl(url: string): Promise<void> {
     await this.page.goto(url);
   }
 
