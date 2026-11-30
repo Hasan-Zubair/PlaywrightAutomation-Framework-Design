@@ -18,6 +18,7 @@ export default defineConfig({
   globalSetup: require.resolve("./global-setup.ts"),
 
   use: {
+    baseURL: process.env.BASE_URL,
     headless: !!process.env.CI,
     acceptDownloads: true,
     screenshot: "only-on-failure",
