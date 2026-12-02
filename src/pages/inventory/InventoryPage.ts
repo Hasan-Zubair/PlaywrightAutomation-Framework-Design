@@ -1,8 +1,11 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { BasePage } from "../BasePage";
-import inventoryData from "@data/inventoryData.json";
 
-type Product = (typeof inventoryData.products)[number];
+export interface Product {
+  id: number;
+  name: string;
+  price: number;
+}
 
 export class InventoryPage extends BasePage {
   private readonly pageTitle: Locator;
@@ -63,33 +66,46 @@ export class InventoryPage extends BasePage {
     }
   }
 
-  //Method to verify the sorting functionality of the products
-  async verifySortingFunctionality(sortOption: string): Promise<void> {
+  //Method to select a sort option from the dropdown
+  async sortBy(sortOption: string): Promise<void> {
+    // A to Z is already the default order, so switch away first to prove the dropdown re-sorts the list
+    if (sortOption === "az") {
+      await this.sortDropdown.selectOption("za");
+    }
     await this.sortDropdown.selectOption(sortOption);
+  }
+
+  //Method to verify the products are shown in the expected order, built from the test data
+  async verifySortedBy(
+    sortOption: string,
+    expectedProducts: Product[],
+  ): Promise<void> {
+    const names = expectedProducts.map((product) => product.name);
+    const prices = expectedProducts.map((product) => product.price);
 
     switch (sortOption) {
       case "az": {
-        const actual = await this.getProductNames();
-        const expected = [...actual].sort((a, b) => a.localeCompare(b));
-        expect(actual).toEqual(expected);
+        const expected = [...names].sort((a, b) => a.localeCompare(b));
+        await expect(this.productNames).toHaveText(expected);
         break;
       }
       case "za": {
-        const actual = await this.getProductNames();
-        const expected = [...actual].sort((a, b) => b.localeCompare(a));
-        expect(actual).toEqual(expected);
+        const expected = [...names].sort((a, b) => b.localeCompare(a));
+        await expect(this.productNames).toHaveText(expected);
         break;
       }
       case "lohi": {
-        const actual = await this.getProductPrices();
-        const expected = [...actual].sort((a, b) => a - b);
-        expect(actual).toEqual(expected);
+        const expected = [...prices].sort((a, b) => a - b);
+        await expect(this.productPrices).toHaveText(
+          expected.map((price) => `$${price.toFixed(2)}`),
+        );
         break;
       }
       case "hilo": {
-        const actual = await this.getProductPrices();
-        const expected = [...actual].sort((a, b) => b - a);
-        expect(actual).toEqual(expected);
+        const expected = [...prices].sort((a, b) => b - a);
+        await expect(this.productPrices).toHaveText(
+          expected.map((price) => `$${price.toFixed(2)}`),
+        );
         break;
       }
       default:
@@ -156,7 +172,18 @@ export class InventoryPage extends BasePage {
 
   async openCart(): Promise<void> {
     await this.cartIcon.click();
-    await expect(this.page).toHaveURL(/cart\.html/);
+  }
+
+  //Method to verify the cart page is opened
+  async verifyCartPageOpened(): Promise<void> {
+    await expect(this.page).toHaveURL(/cart\.html$/);
+  }
+
+  //Method to verify a product's details page is opened (can move to ProductDetailsPage later)
+  async verifyProductDetailsPageOpened(productId: number): Promise<void> {
+    await expect(this.page).toHaveURL(
+      new RegExp(`inventory-item\\.html\\?id=${productId}$`),
+    );
   }
 
   //Method to open a product's details page by clicking its name

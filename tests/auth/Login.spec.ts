@@ -1,6 +1,7 @@
 import { test } from "@playwright/test";
 import { AppPage } from "@pages/AppPage";
 import loginData from "@data/loginData.json";
+import inventoryData from "@data/inventoryData.json";
 
 const { invalidLogins } = loginData;
 
@@ -60,6 +61,6 @@ test.describe("Login Page Tests", () => {
 
     test("Verify Successful Login with correct credentials", async () => {
         await appPage.loginPage.login(process.env.STANDARD_USER!, process.env.STANDARD_PASSWORD!);
-        await appPage.loginPage.verifySuccessfulLogin();
+        await appPage.inventoryPage.verifyPageLoaded(inventoryData.pageTitle);
     })
 })
