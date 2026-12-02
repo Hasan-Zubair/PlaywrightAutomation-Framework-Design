@@ -44,10 +44,4 @@ export class LoginPage extends BasePage {
   }
 
 
-  //Method to verify if the user is logged in successfully by checking the URL
-  async verifySuccessfulLogin(): Promise<void> {
-    await expect(this.page).toHaveURL(/inventory\.html/);
-  }
-
-
 }

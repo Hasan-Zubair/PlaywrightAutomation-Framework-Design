@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
 import { AppPage } from "@pages/AppPage";
 import inventoryData from "@data/inventoryData.json";
 
@@ -30,7 +30,11 @@ test.describe("Inventory Page Tests", () => {
 
   for (const option of inventoryData.sortOptions) {
     test(`Verify products are sorted by ${option.label}`, async () => {
-      await appPage.inventoryPage.verifySortingFunctionality(option.value);
+      await appPage.inventoryPage.sortBy(option.value);
+      await appPage.inventoryPage.verifySortedBy(
+        option.value,
+        inventoryData.products,
+      );
       await appPage.inventoryPage.verifySelectedSort(option.value);
     });
   }
@@ -99,25 +103,24 @@ test.describe("Inventory Page Tests", () => {
   test("Verify Cart Page URL", async () => {
     await appPage.inventoryPage.addToCart(inventoryData.products[0].name);
     await appPage.inventoryPage.openCart();
+    await appPage.inventoryPage.verifyCartPageOpened();
   });
 
   //Open a Product's Details Page by Clicking its Name and Verify the URL
-  test("Verify Product Details Page URL", async ({ page }) => {
+  test("Verify Product Details Page URL", async () => {
     const productToOpen = inventoryData.products[0];
     await appPage.inventoryPage.openProductByName(productToOpen.name);
-    await expect(page).toHaveURL(
-      new RegExp(`inventory-item\\.html\\?id=${productToOpen.id}$`),
+    await appPage.inventoryPage.verifyProductDetailsPageOpened(
+      productToOpen.id,
     );
   });
 
   //Open a Product's Details Page by Clicking its Image and Verify the URL
-  test("Verify Product Details Page URL by Clicking Image", async ({
-    page,
-  }) => {
+  test("Verify Product Details Page URL by Clicking Image", async () => {
     const productToOpen = inventoryData.products[0];
     await appPage.inventoryPage.openProductImageByName(productToOpen.name);
-    await expect(page).toHaveURL(
-      new RegExp(`inventory-item\\.html\\?id=${productToOpen.id}$`),
+    await appPage.inventoryPage.verifyProductDetailsPageOpened(
+      productToOpen.id,
     );
   });
 });
