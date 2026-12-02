@@ -156,6 +156,7 @@ export class InventoryPage extends BasePage {
 
   async openCart(): Promise<void> {
     await this.cartIcon.click();
+    await expect(this.page).toHaveURL(/cart\.html/);
   }
 
   //Method to open a product's details page by clicking its name
