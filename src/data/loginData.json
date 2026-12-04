@@ -3,7 +3,8 @@
     "usernameRequired": "Epic sadface: Username is required",
     "passwordRequired": "Epic sadface: Password is required",
     "credentialsMismatch": "Epic sadface: Username and password do not match any user in this service",
-    "lockedOut": "Epic sadface: Sorry, this user has been locked out."
+    "lockedOut": "Epic sadface: Sorry, this user has been locked out.",
+    "inventoryAccessDenied": "Epic sadface: You can only access '/inventory.html' when you are logged in."
   },
   "invalidLogins": {
     "emptyUsernameAndPassword": {
