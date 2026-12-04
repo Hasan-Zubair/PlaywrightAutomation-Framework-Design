@@ -9,8 +9,8 @@ test.describe("Inventory Page Tests", () => {
     appPage = new AppPage(page, request);
     await appPage.loginPage.open();
     await appPage.loginPage.login(
-      `${process.env.STANDARD_USER!}`,
-      `${process.env.STANDARD_PASSWORD!}`,
+      process.env.STANDARD_USER!,
+      process.env.STANDARD_PASSWORD!,
     );
   });
 
