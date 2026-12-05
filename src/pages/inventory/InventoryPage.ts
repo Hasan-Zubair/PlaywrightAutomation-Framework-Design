@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { BasePage } from "../BasePage";
+import { HeaderPage } from "../header/HeaderPage";
 
 export interface Product {
   id: number;
@@ -8,6 +9,7 @@ export interface Product {
 }
 
 export class InventoryPage extends BasePage {
+  readonly header: HeaderPage;
   private readonly pageTitle: Locator;
   private readonly allProductCards: Locator;
   private readonly productNames: Locator;
@@ -15,11 +17,10 @@ export class InventoryPage extends BasePage {
   private readonly productDescriptions: Locator;
   private readonly productImages: Locator;
   private readonly sortDropdown: Locator;
-  private readonly cartIcon: Locator;
-  private readonly cartBadge: Locator;
 
   constructor(page: Page) {
     super(page);
+    this.header = new HeaderPage(page);
     this.pageTitle = page.locator('//span[@data-test="title"]');
     this.allProductCards = page.locator('//div[@data-test="inventory-item"]');
     this.productNames = page.locator('//div[@data-test="inventory-item-name"]');
@@ -29,12 +30,12 @@ export class InventoryPage extends BasePage {
     this.productDescriptions = page.locator(
       '//div[@data-test="inventory-item-desc"]',
     );
-    this.productImages = page.locator('//div[@class="inventory_item_img"]//img');
+    this.productImages = page.locator(
+      '//div[@class="inventory_item_img"]//img',
+    );
     this.sortDropdown = page.locator(
       '//select[@data-test="product-sort-container"]',
     );
-    this.cartIcon = page.locator('//a[@data-test="shopping-cart-link"]');
-    this.cartBadge = page.locator('//span[@data-test="shopping-cart-badge"]');
   }
 
   //Method to verify the inventory page is loaded (URL and page heading)
@@ -160,18 +161,6 @@ export class InventoryPage extends BasePage {
     // The card also has image/title links with role="button", so target the real <button> only
     const button = this.getProductCard(productName).locator("xpath=.//button");
     await expect(button).toHaveText(expectedState);
-  }
-
-  async verifyCartBadgeCount(expectedCount: number): Promise<void> {
-    await expect(this.cartBadge).toHaveText(expectedCount.toString());
-  }
-
-  async verifyCartBadgeNotVisible(): Promise<void> {
-    await expect(this.cartBadge).toBeHidden();
-  }
-
-  async openCart(): Promise<void> {
-    await this.cartIcon.click();
   }
 
   //Method to verify the cart page is opened
