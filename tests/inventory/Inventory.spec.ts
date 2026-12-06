@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 import { AppPage } from "@pages/AppPage";
-import inventoryData from "@data/inventoryData.json";
+import inventoryData from "@fixtures/inventoryData.json";
 
 test.describe("Inventory Page Tests", () => {
   let appPage: AppPage;
