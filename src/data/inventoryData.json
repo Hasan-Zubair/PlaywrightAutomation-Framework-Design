@@ -52,13 +52,5 @@
       "price": 15.99
     }
   ],
-  "footer": {
-    "socialLinks": {
-      "twitter": "https://twitter.com/saucelabs",
-      "facebook": "https://www.facebook.com/saucelabs",
-      "linkedin": "https://www.linkedin.com/company/sauce-labs/"
-    },
-    "copyrightText": "Sauce Labs. All Rights Reserved."
-  },
   "aboutUrl": "https://saucelabs.com/"
 }

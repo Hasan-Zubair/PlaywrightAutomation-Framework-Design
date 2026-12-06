@@ -1,7 +1,9 @@
 import { APIRequestContext, Page } from "@playwright/test";
 import { BasePage } from "./BasePage";
-import {LoginPage} from "./auth/LoginPage";
-import {InventoryPage} from "./inventory/InventoryPage";
+import { LoginPage } from "./auth/LoginPage";
+import { InventoryPage } from "./inventory/InventoryPage";
+import { HeaderPage } from "./header/HeaderPage";
+import { FooterPage } from "./footer/FooterPage";
 
 export class AppPage extends BasePage {
   protected readonly request: APIRequestContext;
@@ -11,7 +13,6 @@ export class AppPage extends BasePage {
     this.request = request;
   }
 
-
   get loginPage(): LoginPage {
     return new LoginPage(this.page);
   }
@@ -20,4 +21,11 @@ export class AppPage extends BasePage {
     return new InventoryPage(this.page);
   }
 
+  get headerPage(): HeaderPage {
+    return new HeaderPage(this.page);
+  }
+
+  get footerPage(): FooterPage {
+    return new FooterPage(this.page);
+  }
 }

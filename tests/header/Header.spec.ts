@@ -16,26 +16,26 @@ test.describe("Header Page Tests", () => {
   });
 
   test("Verify Burger Menu opens and closes", async () => {
-    await appPage.inventoryPage.header.openBurgerMenu();
-    await appPage.inventoryPage.header.verifyMenuOpen();
-    await appPage.inventoryPage.header.closeBurgerMenu();
-    await appPage.inventoryPage.header.verifyMenuClosed();
+    await appPage.headerPage.openBurgerMenu();
+    await appPage.headerPage.verifyMenuOpen();
+    await appPage.headerPage.closeBurgerMenu();
+    await appPage.headerPage.verifyMenuClosed();
   });
 
   test("Verify 'All Items' link navigates to Inventory Page", async () => {
     // Start from the cart page, so landing on the inventory page proves the link works
-    await appPage.inventoryPage.header.openCart();
+    await appPage.headerPage.openCart();
     await appPage.inventoryPage.verifyCartPageOpened();
-    await appPage.inventoryPage.header.goToAllItems();
+    await appPage.headerPage.goToAllItems();
     await appPage.inventoryPage.verifyPageLoaded(inventoryData.pageTitle);
   });
 
   test("Verify 'About' link navigates to the Sauce Labs website", async () => {
-    await appPage.inventoryPage.header.verifyAboutLinkUrl(inventoryData.aboutUrl);
+    await appPage.headerPage.verifyAboutLinkUrl(inventoryData.aboutUrl);
   });
 
   test("Verify 'Logout' link logs the user out", async () => {
-    await appPage.inventoryPage.header.logout();
+    await appPage.headerPage.logout();
     // Opening a protected page directly must be blocked once logged out
     await appPage.goToUrl("/inventory.html");
     await appPage.loginPage.verifyErrorMessage(
@@ -45,8 +45,8 @@ test.describe("Header Page Tests", () => {
 
   test("Verify 'Reset App State' link resets the application state", async () => {
     await appPage.inventoryPage.addToCart(inventoryData.products[0].name);
-    await appPage.inventoryPage.header.verifyCartBadgeCount(1);
-    await appPage.inventoryPage.header.resetAppState();
-    await appPage.inventoryPage.header.verifyCartBadgeNotVisible();
+    await appPage.headerPage.verifyCartBadgeCount(1);
+    await appPage.headerPage.resetAppState();
+    await appPage.headerPage.verifyCartBadgeNotVisible();
   });
 });
