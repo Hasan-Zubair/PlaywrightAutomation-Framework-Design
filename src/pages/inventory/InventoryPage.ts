@@ -1,6 +1,5 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { BasePage } from "../BasePage";
-import { HeaderPage } from "../header/HeaderPage";
 
 export interface Product {
   id: number;
@@ -9,7 +8,6 @@ export interface Product {
 }
 
 export class InventoryPage extends BasePage {
-  readonly header: HeaderPage;
   private readonly pageTitle: Locator;
   private readonly allProductCards: Locator;
   private readonly productNames: Locator;
@@ -20,7 +18,6 @@ export class InventoryPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.header = new HeaderPage(page);
     this.pageTitle = page.locator('//span[@data-test="title"]');
     this.allProductCards = page.locator('//div[@data-test="inventory-item"]');
     this.productNames = page.locator('//div[@data-test="inventory-item-name"]');

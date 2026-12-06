@@ -1,0 +1,20 @@
+{
+  "copyrightText": "Sauce Labs. All Rights Reserved. Terms of Service | Privacy Policy",
+  "socialLinks": [
+    {
+      "name": "X",
+      "testId": "social-x",
+      "url": "https://x.com/saucelabs"
+    },
+    {
+      "name": "Facebook",
+      "testId": "social-facebook",
+      "url": "https://www.facebook.com/saucelabs"
+    },
+    {
+      "name": "LinkedIn",
+      "testId": "social-linkedin",
+      "url": "https://www.linkedin.com/company/sauce-labs/"
+    }
+  ]
+}

@@ -45,7 +45,7 @@ test.describe("Inventory Page Tests", () => {
       inventoryData.products[0].name,
       "Remove",
     );
-    await appPage.inventoryPage.header.verifyCartBadgeCount(1);
+    await appPage.headerPage.verifyCartBadgeCount(1);
   });
 
   //Add Several Products to Cart and Verify the Cart Badge Count
@@ -55,7 +55,7 @@ test.describe("Inventory Page Tests", () => {
       await appPage.inventoryPage.addToCart(product.name);
       await appPage.inventoryPage.verifyButtonState(product.name, "Remove");
     }
-    await appPage.inventoryPage.header.verifyCartBadgeCount(3);
+    await appPage.headerPage.verifyCartBadgeCount(3);
   });
 
   //Remove one product from the cart and verify the cart badge count
@@ -63,10 +63,10 @@ test.describe("Inventory Page Tests", () => {
     const [productToRemove, productToKeep] = inventoryData.products.slice(0, 2);
     await appPage.inventoryPage.addToCart(productToRemove.name);
     await appPage.inventoryPage.addToCart(productToKeep.name);
-    await appPage.inventoryPage.header.verifyCartBadgeCount(2);
+    await appPage.headerPage.verifyCartBadgeCount(2);
 
     await appPage.inventoryPage.removeFromCart(productToRemove.name);
-    await appPage.inventoryPage.header.verifyCartBadgeCount(1);
+    await appPage.headerPage.verifyCartBadgeCount(1);
     await appPage.inventoryPage.verifyButtonState(
       productToRemove.name,
       "Add to cart",
@@ -81,11 +81,11 @@ test.describe("Inventory Page Tests", () => {
       await appPage.inventoryPage.addToCart(product.name);
       await appPage.inventoryPage.verifyButtonState(product.name, "Remove");
     }
-    await appPage.inventoryPage.header.verifyCartBadgeCount(3);
+    await appPage.headerPage.verifyCartBadgeCount(3);
     await appPage.inventoryPage.removeFromCart(productsToAdd[0].name);
     await appPage.inventoryPage.removeFromCart(productsToAdd[1].name);
     await appPage.inventoryPage.removeFromCart(productsToAdd[2].name);
-    await appPage.inventoryPage.header.verifyCartBadgeNotVisible();
+    await appPage.headerPage.verifyCartBadgeNotVisible();
   });
 
   //verify cart survives page reload
@@ -94,15 +94,15 @@ test.describe("Inventory Page Tests", () => {
     for (const product of productsToAdd) {
       await appPage.inventoryPage.addToCart(product.name);
     }
-    await appPage.inventoryPage.header.verifyCartBadgeCount(2);
+    await appPage.headerPage.verifyCartBadgeCount(2);
     await appPage.inventoryPage.reload();
-    await appPage.inventoryPage.header.verifyCartBadgeCount(2);
+    await appPage.headerPage.verifyCartBadgeCount(2);
   });
 
   //Open the Cart Page and then Check the URL
   test("Verify Cart Page URL", async () => {
     await appPage.inventoryPage.addToCart(inventoryData.products[0].name);
-    await appPage.inventoryPage.header.openCart();
+    await appPage.headerPage.openCart();
     await appPage.inventoryPage.verifyCartPageOpened();
   });
 
