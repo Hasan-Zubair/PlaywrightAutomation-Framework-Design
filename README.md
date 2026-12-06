@@ -46,7 +46,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 | Header | `tests/header/Header.spec.ts` | 5 | Burger menu open/close, All Items, About, Logout (with protected-page check), Reset App State |
 | Footer | `tests/footer/Footer.spec.ts` | 4 | Footer and copyright text, social links (one test per link: URL and new-tab target) |
 
-Expected values come from JSON files in `src/data/`, not from the specs. Where a test runs once per data row (sort options, social links), the loop generates a separately named test for each row.
+Expected values come from JSON files in `src/fixtures/`, not from the specs. Where a test runs once per data row (sort options, social links), the loop generates a separately named test for each row.
 
 ---
 
@@ -55,17 +55,16 @@ Expected values come from JSON files in `src/data/`, not from the specs. Where a
 ```mermaid
 flowchart TD
     Spec["Test spec"] --> App["AppPage<br/>(page manager)"]
-    Fixture["Fixtures<br/>(dependency injection, planned)"] -.-> App
     App --> Pages["Page objects<br/>(extend BasePage)"]
     App --> Components["Components<br/>(HeaderPage, FooterPage)"]
     App -.-> Flows["API flows (planned)"]
     Flows -.-> Services["API services<br/>(HTTP calls only)"]
     Flows -.-> Assertions["API assertions<br/>(response validation)"]
-    Spec --> Data["Test data<br/>(JSON now; CSV / Excel planned)"]
+    Spec --> Data["Test data in src/fixtures<br/>(JSON now; CSV / Excel planned)"]
 ```
 
 - **Specs** describe behaviour. They never contain locators or raw HTTP calls.
-- **`AppPage`** is the single entry point to every page object and component. Each spec currently creates it in `beforeEach`; Playwright fixtures will inject it instead (planned).
+- **`AppPage`** is the single entry point to every page object and component. Each spec creates it in `beforeEach` from Playwright's `page` and `request`.
 - **Page objects** own locators and page actions, and extend `BasePage`.
 - **Components** are parts shared by several pages, such as the header (burger menu, cart icon and badge) and the footer. They are written once and reached through `AppPage` (`appPage.headerPage`, `appPage.footerPage`).
 - **Assertions live in page objects** as `verify…` methods. Action methods (`addToCart`, `openCart`, `logout`) only act, so each test shows what it checks.
@@ -86,8 +85,7 @@ flowchart TD
 | **Lazy initialisation** | `AppPage` getters | A page object is only created when a test accesses it |
 | **Page components** | `HeaderPage`, `FooterPage` | UI shared by many pages is modelled once and reused |
 | **Layered API architecture** *(planned)* | `src/api/` | Services → assertions → flows |
-| **Dependency injection** *(planned)* | `src/fixtures/` | Playwright fixtures provide ready-made objects to tests |
-| **Factory** *(planned)* | `src/data/` | Generates synthetic test data |
+| **Factory** *(planned)* | `src/fixtures/` | Generates synthetic test data |
 | **Strategy** *(planned, phase 5)* | Unified data reader | One interface, one reader class per file format |
 | **Data-driven testing** | Phases 2–5 | The same test logic runs against many data sets |
 
@@ -101,7 +99,7 @@ flowchart TD
 | **O**pen/Closed | New pages extend `BasePage` without modifying it. New data formats are added as new reader classes, not by editing existing ones. |
 | **L**iskov Substitution | Any page object can be used wherever a `BasePage` is expected. |
 | **I**nterface Segregation | Small, focused interfaces, such as a `DataReader` with a single `read()` method. |
-| **D**ependency Inversion | *(Planned with fixtures)* Tests will receive their page objects through fixtures instead of creating them themselves. |
+| **D**ependency Inversion | Page objects receive Playwright's `page` through their constructor instead of creating it themselves, so the same classes work with any browser context. |
 
 ---
 
@@ -113,8 +111,7 @@ flowchart TD
 │   │   ├── services/      # Raw API calls (no assertions)
 │   │   ├── assertions/    # Response validation (positive and negative)
 │   │   └── flows/         # Business processes built from services + assertions
-│   ├── data/              # Test data (JSON): loginData, inventoryData, footerData
-│   ├── fixtures/          # Playwright fixtures (dependency injection, planned)
+│   ├── fixtures/          # Test data (JSON): loginData, inventoryData, footerData
 │   ├── pages/
 │   │   ├── BasePage.ts    # Base class for all page objects
 │   │   ├── AppPage.ts     # Page manager: access to all pages and components
@@ -139,7 +136,6 @@ Imports use aliases instead of long relative paths:
 | `@pages/*` | `src/pages/*` |
 | `@api/*` | `src/api/*` |
 | `@fixtures/*` | `src/fixtures/*` |
-| `@data/*` | `src/data/*` |
 | `@utils/*` | `src/utils/*` |
 
 ---
@@ -205,6 +201,8 @@ npx playwright show-report             # Open the HTML report
 
 All test data is **synthetic**. No real personal data, credentials or production data is used anywhere in this repository.
 
+Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*` alias. Here "fixtures" means static test data files, not Playwright's `test.extend()` fixtures.
+
 ---
 
 ## Roadmap
@@ -212,7 +210,7 @@ All test data is **synthetic**. No real personal data, credentials or production
 | Phase | Scope | Status |
 |---|---|---|
 | **0. Foundation** | Project setup, TypeScript config, `BasePage`, `AppPage`, environment loading | ✅ Done |
-| **1. POM in action** | Page objects for a demo application, lazy getters in `AppPage`, fixtures, first feature specs | 🔄 In progress: Login, Inventory, Header and Footer done; product details, cart, checkout and fixtures next |
+| **1. POM in action** | Page objects for a demo application, lazy getters in `AppPage`, first feature specs | 🔄 In progress: Login, Inventory, Header and Footer done; product details, cart and checkout next |
 | **2. Data-driven framework (JSON + POM)** | Test data in JSON, negative testing for invalid inputs and error messages | 🔄 In progress: built alongside phase 1 (login, inventory and footer data in JSON; login negative tests) |
 | **3. Dynamic test generation** | Generate one test per data row with descriptive titles | 🔄 Started: sort options and social links already generate one test per row |
 | **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ⏳ Planned |

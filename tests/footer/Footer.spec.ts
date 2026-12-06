@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 import { AppPage } from "@pages/AppPage";
-import footerData from "@data/footerData.json";
+import footerData from "@fixtures/footerData.json";
 
 test.describe("Footer Page Tests", () => {
   let appPage: AppPage;

@@ -1,7 +1,7 @@
 import { test } from "@playwright/test";
 import { AppPage } from "@pages/AppPage";
-import loginData from "@data/loginData.json";
-import inventoryData from "@data/inventoryData.json";
+import loginData from "@fixtures/loginData.json";
+import inventoryData from "@fixtures/inventoryData.json";
 
 const { invalidLogins } = loginData;
 
