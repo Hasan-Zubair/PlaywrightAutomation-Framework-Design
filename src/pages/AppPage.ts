@@ -4,6 +4,7 @@ import { LoginPage } from "./auth/LoginPage";
 import { InventoryPage } from "./inventory/InventoryPage";
 import { HeaderPage } from "./header/HeaderPage";
 import { FooterPage } from "./footer/FooterPage";
+import { ProductDetailsPage } from "./product/ProductDetailsPage";
 
 export class AppPage extends BasePage {
   protected readonly request: APIRequestContext;
@@ -27,5 +28,9 @@ export class AppPage extends BasePage {
 
   get footerPage(): FooterPage {
     return new FooterPage(this.page);
+  }
+
+  get productDetailsPage(): ProductDetailsPage {
+    return new ProductDetailsPage(this.page);
   }
 }
