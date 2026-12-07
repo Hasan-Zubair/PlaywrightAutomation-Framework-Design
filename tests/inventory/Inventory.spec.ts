@@ -110,17 +110,13 @@ test.describe("Inventory Page Tests", () => {
   test("Verify Product Details Page URL", async () => {
     const productToOpen = inventoryData.products[0];
     await appPage.inventoryPage.openProductByName(productToOpen.name);
-    await appPage.inventoryPage.verifyProductDetailsPageOpened(
-      productToOpen.id,
-    );
+    await appPage.productDetailsPage.verifyProductDetails(productToOpen);
   });
 
   //Open a Product's Details Page by Clicking its Image and Verify the URL
   test("Verify Product Details Page URL by Clicking Image", async () => {
     const productToOpen = inventoryData.products[0];
     await appPage.inventoryPage.openProductImageByName(productToOpen.name);
-    await appPage.inventoryPage.verifyProductDetailsPageOpened(
-      productToOpen.id,
-    );
+    await appPage.productDetailsPage.verifyProductDetails(productToOpen);
   });
 });

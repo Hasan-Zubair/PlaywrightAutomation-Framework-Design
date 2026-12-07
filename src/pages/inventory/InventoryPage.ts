@@ -4,6 +4,7 @@ import { BasePage } from "../BasePage";
 export interface Product {
   id: number;
   name: string;
+  description: string;
   price: number;
 }
 
@@ -163,13 +164,6 @@ export class InventoryPage extends BasePage {
   //Method to verify the cart page is opened
   async verifyCartPageOpened(): Promise<void> {
     await expect(this.page).toHaveURL(/cart\.html$/);
-  }
-
-  //Method to verify a product's details page is opened (can move to ProductDetailsPage later)
-  async verifyProductDetailsPageOpened(productId: number): Promise<void> {
-    await expect(this.page).toHaveURL(
-      new RegExp(`inventory-item\\.html\\?id=${productId}$`),
-    );
   }
 
   //Method to open a product's details page by clicking its name
