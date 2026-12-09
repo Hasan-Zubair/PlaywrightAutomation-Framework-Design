@@ -14,7 +14,7 @@ test.describe("Inventory Page Tests", () => {
     );
   });
 
-  test("Verify Inventory Page is loaded", async () => {
+  test("Verify Inventory Page is loaded", { tag: "@smoke" }, async () => {
     await appPage.inventoryPage.verifyPageLoaded(inventoryData.pageTitle);
   });
 
@@ -39,7 +39,7 @@ test.describe("Inventory Page Tests", () => {
     });
   }
 
-  test("Verify Adding One Product to Cart", async () => {
+  test("Verify Adding One Product to Cart", { tag: "@smoke" }, async () => {
     await appPage.inventoryPage.addToCart(inventoryData.products[0].name);
     await appPage.inventoryPage.verifyButtonState(
       inventoryData.products[0].name,
