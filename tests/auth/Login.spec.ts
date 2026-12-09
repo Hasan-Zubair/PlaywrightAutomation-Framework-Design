@@ -59,7 +59,7 @@ test.describe("Login Page Tests", () => {
         await appPage.loginPage.verifyErrorMessage(expectedError);
     })
 
-    test("Verify Successful Login with correct credentials", async () => {
+    test("Verify Successful Login with correct credentials", { tag: "@smoke" }, async () => {
         await appPage.loginPage.login(process.env.STANDARD_USER!, process.env.STANDARD_PASSWORD!);
         await appPage.inventoryPage.verifyPageLoaded(inventoryData.pageTitle);
     })

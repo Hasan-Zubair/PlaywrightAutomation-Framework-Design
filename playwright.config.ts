@@ -14,7 +14,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: Number(process.env.TEST_WORKERS) || 1,
-  reporter: "html",
+  // In CI: a live log (list), notes on the pull request (github) and the HTML report the workflow uploads
+  reporter: process.env.CI
+    ? [["list"], ["github"], ["html", { open: "never" }]]
+    : [["html"]],
   globalSetup: require.resolve("./global-setup.ts"),
 
   use: {
