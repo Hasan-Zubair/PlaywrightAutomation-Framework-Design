@@ -1,0 +1,24 @@
+{
+  "invalidProducts": [
+    {
+      "case": "Non-existent id",
+      "id": "999"
+    },
+    {
+      "case": "Negative id",
+      "id": "-1"
+    },
+    {
+      "case": "Non-numeric id",
+      "id": "abc"
+    },
+    {
+      "case": "First id after the last product",
+      "id": "6"
+    }
+  ],
+  "itemNotFound": {
+    "name": "ITEM NOT FOUND",
+    "price": "$√-1"
+  }
+}
