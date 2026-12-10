@@ -4,6 +4,9 @@ import path from "path";
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
+// Slow down actions locally so runs are easy to watch; full speed in CI
+const slowMo = process.env.CI ? 0 : 500;
+
 export default defineConfig({
   timeout: 60000,
   expect: {
@@ -27,25 +30,32 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     trace: "on-first-retry",
-    launchOptions: {
-      slowMo: process.env.CI ? 0 : 500,
-      args: ["--start-maximized"],
-    },
-    viewport: null,
+    launchOptions: { slowMo },
   },
 
   projects: [
     {
       name: "chromium",
-      use: { browserName: "chromium" },
+      use: {
+        browserName: "chromium",
+        // --start-maximized is a Chromium-only flag: WebKit on Linux refuses to launch with it
+        viewport: null,
+        launchOptions: { slowMo, args: ["--start-maximized"] },
+      },
     },
     {
       name: "firefox",
-      use: { browserName: "firefox" },
+      use: {
+        browserName: "firefox",
+        viewport: { width: 1920, height: 1080 },
+      },
     },
     {
       name: "webkit",
-      use: { browserName: "webkit" },
+      use: {
+        browserName: "webkit",
+        viewport: { width: 1920, height: 1080 },
+      },
     },
   ],
 });
