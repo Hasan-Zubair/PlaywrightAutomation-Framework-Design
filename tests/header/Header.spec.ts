@@ -34,7 +34,7 @@ test.describe("Header Page Tests", () => {
     await appPage.headerPage.verifyAboutLinkUrl(inventoryData.aboutUrl);
   });
 
-  test("Verify 'Logout' link logs the user out", { tag: "@smoke" }, async () => {
+  test("Verify 'Logout' link logs the user out", async () => {
     await appPage.headerPage.logout();
     // Opening a protected page directly must be blocked once logged out
     await appPage.goToUrl("/inventory.html");

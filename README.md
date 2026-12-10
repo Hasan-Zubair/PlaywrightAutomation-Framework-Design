@@ -22,6 +22,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 - [Getting Started](#getting-started)
 - [Scripts](#scripts)
 - [CI/CD](#cicd)
+  - [GitHub Actions setup checklist](#github-actions-setup-checklist)
 - [Conventions](#conventions)
 - [Roadmap](#roadmap)
 - [Git Workflow](#git-workflow)
@@ -41,16 +42,19 @@ The framework is built in phases, one feature branch and pull request per phase,
 
 ## Test Coverage
 
-33 UI tests, all passing on Chromium.
+46 UI tests per browser, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
 
 | Area | Spec | Tests | What is covered |
 |---|---|---|---|
 | Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, empty fields, wrong credentials, locked-out user, case sensitivity |
 | Inventory | `tests/inventory/Inventory.spec.ts` | 15 | Page load, product count and details, sorting (one test per sort option), adding and removing cart items, cart after reload, navigation to cart and product details |
+| Product details | `tests/product/ProductDetails.spec.ts` | 13 | Details of every product (one test per product), add and remove from the details page, Back to products keeps the cart, invalid product ids (one negative test per id) |
 | Header | `tests/header/Header.spec.ts` | 5 | Burger menu open/close, All Items, About, Logout (with protected-page check), Reset App State |
 | Footer | `tests/footer/Footer.spec.ts` | 4 | Footer and copyright text, social links (one test per link: URL and new-tab target) |
 
-Expected values come from JSON files in `src/fixtures/`, not from the specs. Where a test runs once per data row (sort options, social links), the loop generates a separately named test for each row.
+Expected values come from JSON files in `src/fixtures/`, not from the specs. Where a test runs once per data row (sort options, products, invalid ids, social links), the loop generates a separately named test for each row.
+
+The goal of this repository is to show how an enterprise test framework is structured, not to cover every screen of the demo store, so coverage stops at the pages needed to demonstrate each pattern.
 
 ---
 
@@ -112,24 +116,25 @@ flowchart TD
 ```
 ├── .github/
 │   ├── workflows/
-│   │   ├── pr-checks.yml  # Fast gate on every push and pull request (typecheck + smoke tests)
-│   │   └── regression.yml # Full suite on all browsers, nightly and on demand
-│   └── pull_request_template.md
+│   │   ├── pr-checks.yml  # Gate on every push and pull request (typecheck + tests in Chromium)
+│   │   └── regression.yml # Full suite on all browsers, twice a day and on demand
+│   └── pull_request_template.md  # Checklist pre-filled into every pull request
 ├── src/
-│   ├── api/
+│   ├── api/               # (planned) API layer
 │   │   ├── services/      # Raw API calls (no assertions)
 │   │   ├── assertions/    # Response validation (positive and negative)
 │   │   └── flows/         # Business processes built from services + assertions
-│   ├── fixtures/          # Test data (JSON): loginData, inventoryData, footerData
+│   ├── fixtures/          # Test data (JSON): loginData, inventoryData, productDetailsData, footerData
 │   ├── pages/
 │   │   ├── BasePage.ts    # Base class for all page objects
 │   │   ├── AppPage.ts     # Page manager: access to all pages and components
 │   │   ├── auth/          # LoginPage
 │   │   ├── inventory/     # InventoryPage
+│   │   ├── product/       # ProductDetailsPage
 │   │   ├── header/        # HeaderPage component (burger menu, cart icon, badge)
 │   │   └── footer/        # FooterPage component (social links, copyright)
-│   └── utils/             # Generic helpers
-├── tests/                 # Test specs, grouped by feature (auth, inventory, header, footer)
+│   └── utils/             # (planned) Generic helpers, e.g. the unified data reader
+├── tests/                 # Test specs, grouped by feature (auth, inventory, product, header, footer)
 ├── global-setup.ts        # Runs once before the suite
 ├── playwright.config.ts   # Playwright configuration
 ├── tsconfig.json          # TypeScript configuration (strict, path aliases)
@@ -182,13 +187,12 @@ TEST_WORKERS=        # Optional: number of parallel workers (default 1)
 
 ```bash
 npm test                     # Run all tests on all browsers
-npm run test:smoke           # Run only the tests tagged @smoke
 npm run test:chromium        # Run all tests in Chromium only
 npx playwright test --ui     # Interactive UI mode
 npm run report               # Open the last HTML report
 ```
 
-Extra Playwright options can be passed after `--`, for example `npm run test:smoke -- --project=chromium`.
+Extra Playwright options can be passed after `--`, for example `npm test -- --project=firefox`.
 
 ---
 
@@ -198,7 +202,6 @@ Extra Playwright options can be passed after `--`, for example `npm run test:smo
 |---|---|
 | `npm run typecheck` | Type-checks the whole project with `tsc --noEmit` |
 | `npm test` | Runs the full suite on all configured browsers |
-| `npm run test:smoke` | Runs only the critical-path tests tagged `@smoke` |
 | `npm run test:chromium` | Runs the full suite in Chromium only |
 | `npm run report` | Opens the last HTML report |
 
@@ -208,15 +211,22 @@ Extra Playwright options can be passed after `--`, for example `npm run test:smo
 
 Tests run in GitHub Actions through two workflows with different jobs:
 
-| Workflow | Triggers | What runs | Report |
+| Workflow | Triggers | What runs | Report artifact |
 |---|---|---|---|
-| **PR Checks** (`pr-checks.yml`) | Every push and pull request to `main` | Type check, then the `@smoke` tests in Chromium | HTML report uploaded as a build artifact |
-| **Regression** (`regression.yml`) | Nightly schedule, plus a manual **Run workflow** button | The full suite in Chromium, Firefox and WebKit | HTML report uploaded as a build artifact |
+| **PR Checks** (`pr-checks.yml`) | Every pull request into `main`, every push to `main`, and a manual **Run workflow** button | Type check, then the full suite in Chromium | `playwright-report-chromium` |
+| **Regression** (`regression.yml`) | Twice a day, at 09:00 and 00:00 PKT (04:00 and 19:00 UTC), and a manual **Run workflow** button | The full suite in Chromium, Firefox and WebKit, as three parallel jobs | `playwright-report-<browser>`, one per browser |
 
-- **PR Checks is the merge gate.** It is kept fast so it can run on every change, and branch protection on `main` requires it to pass before a pull request can be merged.
-- **Regression is the full safety net.** It runs every test on every browser, where speed matters less than coverage.
-- **Reports are uploaded even when tests fail**, since a failure is when the report is needed. In CI, Playwright also prints a live log and adds failure notes directly to the pull request.
+- **PR Checks is the merge gate.** It runs on every change, and a branch protection rule on `main` requires it to pass before a pull request can be merged. A new push to the same pull request cancels the run that is still in progress.
+- **Regression is the full safety net.** It runs every test on every browser, where coverage matters more than speed. A failure in one browser does not stop the other two (`fail-fast: false`).
+- **Reports are uploaded even when tests fail**, since a failure is when the report is needed. They are kept for 14 days. In CI, Playwright also prints a live log and adds failure notes directly to the pull request.
 - **Retries:** in CI a failed test is retried up to twice, and a test that passes on retry is reported as flaky rather than hiding the problem.
+- **Node.js version** comes from `.nvmrc`, so CI uses the same version as local runs, and npm packages are cached between runs.
+
+### Opening a report from CI
+
+1. In the **Actions** tab, open the workflow run.
+2. Under **Artifacts**, download the report (for example `playwright-report-chromium`) and unzip it.
+3. Open it with `npx playwright show-report <unzipped-folder>`. Screenshots, videos and traces of failed tests are included.
 
 ### Secrets and variables
 
@@ -227,10 +237,30 @@ CI has no `.env` file. The workflows read the same values from the repository se
 | `STANDARD_USER` | Secret | Test account username |
 | `STANDARD_PASSWORD` | Secret | Test account password |
 | `BASE_URL` | Variable | Not sensitive, and visible in the logs for easier debugging |
+| `TEST_WORKERS` | Variable (optional) | Number of parallel workers in CI. If it is not set, the config falls back to 1. |
 
 ### Running after a deployment
 
 In a real project, the application's own deploy pipeline would start the regression run once a new build is live, using GitHub's `repository_dispatch` event (or `workflow_call` when both pipelines live in the same organisation). The demo application here is deployed by Sauce Labs, so this repository runs the regression on a schedule instead.
+
+### GitHub Actions setup checklist
+
+The steps to get CI running for this repository, for example on a fork. Steps 1–6 are already in place in the code; steps 7–12 are done in GitHub.
+
+| # | Step | How it is done in this repository |
+|---|---|---|
+| 1 | **Install dotenv** | Already a dev dependency (`npm i -D dotenv`). |
+| 2 | **Create `.env` locally** | Copy `.env.example` to `.env` and fill in `BASE_URL`, `STANDARD_USER` and `STANDARD_PASSWORD`. |
+| 3 | **Keep local secrets out of git** | `.env` is listed in `.gitignore`. Only `.env.example`, with empty values, is committed. |
+| 4 | **Read credentials from the environment** | Specs read `process.env.STANDARD_USER` and `process.env.STANDARD_PASSWORD` directly, so the same code works with `.env` locally and with secrets in CI. The JSON files in `src/fixtures/` hold only expected values and public demo data, never real credentials, so they stay JSON. There are no fallback values: if a secret is missing, the test fails at login instead of silently using a placeholder account. |
+| 5 | **Page objects need no CI changes** | Each spec creates `AppPage` in `beforeEach` from Playwright's `page` and `request`. Nothing in the page objects reads credentials or depends on the environment. |
+| 6 | **Load environment variables in `playwright.config.ts`** | `dotenv.config()` loads `.env` when it exists. In CI there is no `.env`, so the values come from the workflow instead. GitHub sets `CI=true`, which switches the config to headless mode, retries, no slow motion and the CI reporters. |
+| 7 | **Add the workflows** | `.github/workflows/pr-checks.yml` and `.github/workflows/regression.yml`. |
+| 8 | **Add repository secrets and variables** | In **Settings → Secrets and variables → Actions**: secrets `STANDARD_USER` and `STANDARD_PASSWORD`; variable `BASE_URL` (and optionally `TEST_WORKERS`). Do this before the first run, or the tests fail at login. |
+| 9 | **Add the CI badges to the README** | The two badges at the top of this file link to each workflow. They show a real status once each workflow has run on `main`. |
+| 10 | **Commit, push and open a pull request** | PR Checks starts when the pull request into `main` is opened. A push to a feature branch alone does not start it. |
+| 11 | **Protect `main`** | In **Settings → Branches**, add a rule for `main` that requires the **Typecheck and tests (Chromium)** check to pass before merging. GitHub lists the check once it has run at least once. |
+| 12 | **Verify in GitHub → Actions** | PR Checks shows a run on the pull request, with the `playwright-report-chromium` artifact. After merging, start **Regression** once with **Run workflow** instead of waiting for the next scheduled run. GitHub only shows that button, and only runs scheduled workflows, for workflows on the default branch. |
 
 ---
 
@@ -258,12 +288,12 @@ Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*
 | Phase | Scope | Status |
 |---|---|---|
 | **0. Foundation** | Project setup, TypeScript config, `BasePage`, `AppPage`, environment loading | ✅ Done |
-| **1. POM in action** | Page objects for a demo application, lazy getters in `AppPage`, first feature specs | 🔄 In progress: Login, Inventory, Header and Footer done; product details, cart and checkout next |
-| **2. Data-driven framework (JSON + POM)** | Test data in JSON, negative testing for invalid inputs and error messages | 🔄 In progress: built alongside phase 1 (login, inventory and footer data in JSON; login negative tests) |
-| **3. Dynamic test generation** | Generate one test per data row with descriptive titles | 🔄 Started: sort options and social links already generate one test per row |
+| **1. POM in action** | Page objects for a demo application, lazy getters in `AppPage`, first feature specs | ✅ Done: Login, Inventory and Product details pages, Header and Footer components |
+| **2. Data-driven framework (JSON + POM)** | Test data in JSON, negative testing for invalid inputs and error messages | ✅ Done: built alongside phase 1 (all expected values in JSON; negative tests for invalid logins and invalid product ids) |
+| **3. Dynamic test generation** | Generate one test per data row with descriptive titles | 🔄 Started: sort options, products, invalid product ids and social links already generate one test per row |
 | **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ⏳ Planned |
 | **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern), replacing the separate readers | ⏳ Planned |
-| **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | 🔄 In progress: npm scripts, smoke tags and CI reporters done; workflows next |
+| **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | 🔄 In progress: PR Checks and scheduled Regression workflows, npm scripts and CI reporters added; first runs and branch protection next |
 | **7. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
 
 ---
@@ -271,5 +301,5 @@ Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*
 ## Git Workflow
 
 - Each phase is developed on its own branch, for example `feature/data-driven-json`.
-- Work is merged into `main` through a pull request.
+- Work is merged into `main` through a pull request. Each pull request starts from the template in `.github/pull_request_template.md` and must pass the PR Checks workflow before it is merged.
 - Branch prefixes: `feature/` for new work, `fix/` for bug fixes, `chore/` for tooling and configuration, `docs/` for documentation.
