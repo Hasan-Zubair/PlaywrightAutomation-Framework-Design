@@ -1,0 +1,62 @@
+# Regression: the full safety net.
+# Runs the whole suite in Chromium, Firefox and WebKit, one parallel job per browser.
+# Runs twice a day (morning and midnight), and on demand from the "Run workflow" button in the Actions tab.
+# Note: GitHub only runs scheduled workflows from the default branch (main).
+# Cron times are always UTC. PKT (UTC+5) is shown next to each one.
+
+name: Regression
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # 04:00 UTC = 09:00 AM PKT (morning run)
+    - cron: "0 19 * * *" # 19:00 UTC = 12:00 AM PKT (midnight run)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Full suite (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false # A failure in one browser doesn't stop the others
+      matrix:
+        browser: [chromium, firefox, webkit]
+
+    # CI has no .env file: values come from Settings > Secrets and variables > Actions
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+      STANDARD_USER: ${{ secrets.STANDARD_USER }}
+      STANDARD_PASSWORD: ${{ secrets.STANDARD_PASSWORD }}
+      TEST_WORKERS: ${{ vars.TEST_WORKERS }} # Optional; playwright.config.ts falls back to 1
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run tests in ${{ matrix.browser }}
+        run: npm test -- --project=${{ matrix.browser }}
+
+      # Uploaded even when tests fail, since that is when the report is needed
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 14

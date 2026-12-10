@@ -23,7 +23,7 @@ test.describe("Product Details Page Tests", () => {
   }
 
   //Add the product to the cart from its details page
-  test("Verify adding a product to the cart from its details page", { tag: "@smoke" }, async () => {
+  test("Verify adding a product to the cart from its details page", async () => {
     const product = inventoryData.products[0];
     await appPage.productDetailsPage.open(product.id);
     await appPage.productDetailsPage.addToCart();
