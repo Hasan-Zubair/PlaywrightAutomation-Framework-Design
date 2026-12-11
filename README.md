@@ -124,7 +124,7 @@ flowchart TD
 │   │   ├── services/      # Raw API calls (no assertions)
 │   │   ├── assertions/    # Response validation (positive and negative)
 │   │   └── flows/         # Business processes built from services + assertions
-│   ├── fixtures/          # Test data (JSON): loginData, inventoryData, productDetailsData, footerData
+│   ├── fixtures/          # Test data: JSON (loginData, inventoryData, productDetailsData, footerData) and CSV (invalidLogins)
 │   ├── pages/
 │   │   ├── BasePage.ts    # Base class for all page objects
 │   │   ├── AppPage.ts     # Page manager: access to all pages and components

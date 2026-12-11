@@ -5,42 +5,5 @@
     "credentialsMismatch": "Epic sadface: Username and password do not match any user in this service",
     "lockedOut": "Epic sadface: Sorry, this user has been locked out.",
     "inventoryAccessDenied": "Epic sadface: You can only access '/inventory.html' when you are logged in."
-  },
-  "invalidLogins": {
-    "emptyUsernameAndPassword": {
-      "username": "",
-      "password": "",
-      "expectedError": "Epic sadface: Username is required"
-    },
-    "emptyPassword": {
-      "username": "standard_user",
-      "password": "",
-      "expectedError": "Epic sadface: Password is required"
-    },
-    "emptyUsername": {
-      "username": "",
-      "password": "secret_sauce",
-      "expectedError": "Epic sadface: Username is required"
-    },
-    "wrongPassword": {
-      "username": "standard_user",
-      "password": "wrong_password",
-      "expectedError": "Epic sadface: Username and password do not match any user in this service"
-    },
-    "wrongUsername": {
-      "username": "wrong_username",
-      "password": "secret_sauce",
-      "expectedError": "Epic sadface: Username and password do not match any user in this service"
-    },
-    "lockedOutUser": {
-      "username": "locked_out_user",
-      "password": "secret_sauce",
-      "expectedError": "Epic sadface: Sorry, this user has been locked out."
-    },
-    "wrongCaseCredentials": {
-      "username": "STANDARD_USER",
-      "password": "SECRET_SAUCE",
-      "expectedError": "Epic sadface: Username and password do not match any user in this service"
-    }
   }
 }
