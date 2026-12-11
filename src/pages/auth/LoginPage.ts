@@ -1,6 +1,14 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { BasePage } from "../BasePage";
 
+// One row of src/fixtures/invalidLogins.csv
+export interface InvalidLogin {
+  testName: string;
+  username: string;
+  password: string;
+  expectedError: string;
+}
+
 export class LoginPage extends BasePage {
   private readonly userNameInput: Locator;
   private readonly passwordInput: Locator;
