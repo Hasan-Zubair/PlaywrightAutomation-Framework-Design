@@ -10,7 +10,6 @@ on:
   schedule:
     - cron: "0 4 * * *" # 04:00 UTC = 09:00 AM PKT (morning run)
     - cron: "0 19 * * *" # 19:00 UTC = 12:00 AM PKT (midnight run)
-    - cron: "*/15 * * * *" # TEMPORARY: every 15 min, to test that the schedule works. Remove after the first scheduled run.
   workflow_dispatch:
 
 permissions:
