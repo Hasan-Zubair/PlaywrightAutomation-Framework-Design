@@ -3,7 +3,7 @@
 [![PR Checks](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/pr-checks.yml)
 [![Regression](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/regression.yml/badge.svg)](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/regression.yml)
 
-A test automation framework built from scratch with **Playwright** and **TypeScript**, designed around the **Page Object Model** and **SOLID** principles. It covers UI and API testing, data-driven testing from JSON, CSV and Excel, negative testing, and CI/CD integration.
+A test automation framework built from scratch with **Playwright** and **TypeScript**, designed around the **Page Object Model** and **SOLID** principles. It covers UI and API testing, data-driven testing from JSON and CSV, negative testing, and CI/CD integration.
 
 The framework is built in phases, one feature branch and pull request per phase, so the commit history shows how it was designed and grown step by step.
 
@@ -36,6 +36,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 | [Playwright Test](https://playwright.dev/) | Test runner, browser automation and API testing |
 | TypeScript (strict mode) | Type safety across pages, flows and test data |
 | dotenv | Environment configuration from `.env` files |
+| csv-parse | Reads CSV test data into typed objects |
 | GitHub Actions | CI/CD: a fast check on every pull request and a scheduled full regression |
 
 ---
@@ -46,13 +47,13 @@ The framework is built in phases, one feature branch and pull request per phase,
 
 | Area | Spec | Tests | What is covered |
 |---|---|---|---|
-| Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, empty fields, wrong credentials, locked-out user, case sensitivity |
+| Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, and negative cases from CSV (one test per row): empty fields, wrong credentials, locked-out user, case sensitivity |
 | Inventory | `tests/inventory/Inventory.spec.ts` | 15 | Page load, product count and details, sorting (one test per sort option), adding and removing cart items, cart after reload, navigation to cart and product details |
 | Product details | `tests/product/ProductDetails.spec.ts` | 13 | Details of every product (one test per product), add and remove from the details page, Back to products keeps the cart, invalid product ids (one negative test per id) |
 | Header | `tests/header/Header.spec.ts` | 5 | Burger menu open/close, All Items, About, Logout (with protected-page check), Reset App State |
 | Footer | `tests/footer/Footer.spec.ts` | 4 | Footer and copyright text, social links (one test per link: URL and new-tab target) |
 
-Expected values come from JSON files in `src/fixtures/`, not from the specs. Where a test runs once per data row (sort options, products, invalid ids, social links), the loop generates a separately named test for each row.
+Expected values come from JSON and CSV files in `src/fixtures/`, not from the specs. Where a test runs once per data row (invalid logins, sort options, products, invalid ids, social links), the loop generates a separately named test for each row.
 
 The goal of this repository is to show how an enterprise test framework is structured, not to cover every screen of the demo store, so coverage stops at the pages needed to demonstrate each pattern.
 
@@ -68,7 +69,7 @@ flowchart TD
     App -.-> Flows["API flows (planned)"]
     Flows -.-> Services["API services<br/>(HTTP calls only)"]
     Flows -.-> Assertions["API assertions<br/>(response validation)"]
-    Spec --> Data["Test data in src/fixtures<br/>(JSON now; CSV / Excel planned)"]
+    Spec --> Data["Test data in src/fixtures<br/>(JSON, CSV via CsvReader)"]
 ```
 
 - **Specs** describe behaviour. They never contain locators or raw HTTP calls.
@@ -94,8 +95,7 @@ flowchart TD
 | **Page components** | `HeaderPage`, `FooterPage` | UI shared by many pages is modelled once and reused |
 | **Layered API architecture** *(planned)* | `src/api/` | Services → assertions → flows |
 | **Factory** *(planned)* | `src/fixtures/` | Generates synthetic test data |
-| **Strategy** *(planned, phase 5)* | Unified data reader | One interface, one reader class per file format |
-| **Data-driven testing** | Phases 2–5 | The same test logic runs against many data sets |
+| **Data-driven testing** | Phases 2–4 | The same test logic runs against many data sets, from JSON and CSV |
 
 ---
 
@@ -104,9 +104,9 @@ flowchart TD
 | Principle | How it is applied |
 |---|---|
 | **S**ingle Responsibility | Services only call APIs, assertions only validate, flows only orchestrate. Each page object represents one page. |
-| **O**pen/Closed | New pages extend `BasePage` without modifying it. New data formats are added as new reader classes, not by editing existing ones. |
+| **O**pen/Closed | New pages extend `BasePage` without modifying it. New test cases are added as data rows in JSON or CSV, without changing the spec logic. |
 | **L**iskov Substitution | Any page object can be used wherever a `BasePage` is expected. |
-| **I**nterface Segregation | Small, focused interfaces, such as a `DataReader` with a single `read()` method. |
+| **I**nterface Segregation | Small, focused types, such as `InvalidLogin`, which describes exactly one CSV row and nothing more. |
 | **D**ependency Inversion | Page objects receive Playwright's `page` through their constructor instead of creating it themselves, so the same classes work with any browser context. |
 
 ---
@@ -133,7 +133,7 @@ flowchart TD
 │   │   ├── product/       # ProductDetailsPage
 │   │   ├── header/        # HeaderPage component (burger menu, cart icon, badge)
 │   │   └── footer/        # FooterPage component (social links, copyright)
-│   └── utils/             # (planned) Generic helpers, e.g. the unified data reader
+│   └── utils/             # Generic helpers, e.g. CsvReader (CSV file → typed objects)
 ├── tests/                 # Test specs, grouped by feature (auth, inventory, product, header, footer)
 ├── global-setup.ts        # Runs once before the suite
 ├── playwright.config.ts   # Playwright configuration
@@ -216,7 +216,7 @@ Tests run in GitHub Actions through two workflows with different jobs:
 | **PR Checks** (`pr-checks.yml`) | Every pull request into `main`, every push to `main`, and a manual **Run workflow** button | Type check, then the full suite in Chromium | `playwright-report-chromium` |
 | **Regression** (`regression.yml`) | Twice a day, at 09:00 and 00:00 PKT (04:00 and 19:00 UTC), and a manual **Run workflow** button | The full suite in Chromium, Firefox and WebKit, as three parallel jobs | `playwright-report-<browser>`, one per browser |
 
-- **PR Checks is the merge gate.** It runs on every change, and a branch protection rule on `main` requires it to pass before a pull request can be merged. A new push to the same pull request cancels the run that is still in progress.
+- **PR Checks is the merge gate.** It runs on every change, and a pull request is merged only once it passes. A new push to the same pull request cancels the run that is still in progress.
 - **Regression is the full safety net.** It runs every test on every browser, where coverage matters more than speed. A failure in one browser does not stop the other two (`fail-fast: false`).
 - **Reports are uploaded even when tests fail**, since a failure is when the report is needed. They are kept for 14 days. In CI, Playwright also prints a live log and adds failure notes directly to the pull request.
 - **Retries:** in CI a failed test is retried up to twice, and a test that passes on retry is reported as flaky rather than hiding the problem.
@@ -259,7 +259,7 @@ The steps to get CI running for this repository, for example on a fork. Steps 1�
 | 8 | **Add repository secrets and variables** | In **Settings → Secrets and variables → Actions**: secrets `STANDARD_USER` and `STANDARD_PASSWORD`; variable `BASE_URL` (and optionally `TEST_WORKERS`). Do this before the first run, or the tests fail at login. |
 | 9 | **Add the CI badges to the README** | The two badges at the top of this file link to each workflow. They show a real status once each workflow has run on `main`. |
 | 10 | **Commit, push and open a pull request** | PR Checks starts when the pull request into `main` is opened. A push to a feature branch alone does not start it. |
-| 11 | **Protect `main`** | In **Settings → Branches**, add a rule for `main` that requires the **Typecheck and tests (Chromium)** check to pass before merging. GitHub lists the check once it has run at least once. |
+| 11 | **Protect `main`** *(optional)* | Not enabled in this single-maintainer repository. On a team project, in **Settings → Branches**, add a rule for `main` that requires the **Typecheck and tests (Chromium)** check to pass before merging. GitHub lists the check once it has run at least once. |
 | 12 | **Verify in GitHub → Actions** | PR Checks shows a run on the pull request, with the `playwright-report-chromium` artifact. After merging, start **Regression** once with **Run workflow** instead of waiting for the next scheduled run. GitHub only shows that button, and only runs scheduled workflows, for workflows on the default branch. |
 
 ---
@@ -279,7 +279,7 @@ The steps to get CI running for this repository, for example on a fork. Steps 1�
 
 All test data is **synthetic**. No real personal data, credentials or production data is used anywhere in this repository.
 
-Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*` alias. Here "fixtures" means static test data files, not Playwright's `test.extend()` fixtures.
+Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/*` alias. CSV files are read with `CsvReader`, which turns each row into an object keyed by the header row, typed by an interface that matches those headers (for example `InvalidLogin` for `invalidLogins.csv`). Adding a CSV row adds a test without any code change. Here "fixtures" means static test data files, not Playwright's `test.extend()` fixtures.
 
 ---
 
@@ -290,10 +290,10 @@ Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*
 | **0. Foundation** | Project setup, TypeScript config, `BasePage`, `AppPage`, environment loading | ✅ Done |
 | **1. POM in action** | Page objects for a demo application, lazy getters in `AppPage`, first feature specs | ✅ Done: Login, Inventory and Product details pages, Header and Footer components |
 | **2. Data-driven framework (JSON + POM)** | Test data in JSON, negative testing for invalid inputs and error messages | ✅ Done: built alongside phase 1 (all expected values in JSON; negative tests for invalid logins and invalid product ids) |
-| **3. Dynamic test generation** | Generate one test per data row with descriptive titles | 🔄 Started: sort options, products, invalid product ids and social links already generate one test per row |
-| **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ⏳ Planned |
-| **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern), replacing the separate readers | ⏳ Planned |
-| **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | 🔄 In progress: PR Checks and scheduled Regression workflows, npm scripts and CI reporters added; first runs and branch protection next |
+| **3. Dynamic test generation** | Generate one test per data row with descriptive titles | ✅ Done: invalid logins, sort options, products, invalid product ids and social links each generate one named test per row |
+| **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ✅ Done: invalid-login negative tests come from `invalidLogins.csv` through `CsvReader` |
+| **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern) | ⏭️ Skipped: JSON and CSV already cover the data-driven goal; a third format would add code without adding new value |
+| **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | ✅ Done: PR Checks on every pull request, scheduled 3-browser Regression twice a day, reports uploaded as artifacts |
 | **7. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
 
 ---
@@ -301,5 +301,5 @@ Test data lives in `src/fixtures/` as JSON files, imported with the `@fixtures/*
 ## Git Workflow
 
 - Each phase is developed on its own branch, for example `feature/data-driven-json`.
-- Work is merged into `main` through a pull request. Each pull request starts from the template in `.github/pull_request_template.md` and must pass the PR Checks workflow before it is merged.
+- Work is merged into `main` through a pull request. Each pull request starts from the template in `.github/pull_request_template.md` and is merged only after the PR Checks workflow passes.
 - Branch prefixes: `feature/` for new work, `fix/` for bug fixes, `chore/` for tooling and configuration, `docs/` for documentation.
