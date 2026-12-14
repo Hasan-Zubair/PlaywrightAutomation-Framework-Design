@@ -29,6 +29,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 - [Conventions](#conventions)
 - [Roadmap](#roadmap)
 - [Git Workflow](#git-workflow)
+- [License](#license)
 
 ---
 
@@ -320,3 +321,11 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 - Each phase is developed on its own branch, for example `feature/data-driven-json`.
 - Work is merged into `main` through a pull request. Each pull request starts from the template in `.github/pull_request_template.md` and is merged only after the PR Checks workflow passes.
 - Branch prefixes: `feature/` for new work, `fix/` for bug fixes, `chore/` for tooling and configuration, `docs/` for documentation.
+
+---
+
+## License
+
+© 2026 Hasan Zubair. All rights reserved.
+
+This repository is shared as a portfolio, for viewing only. No part of it may be copied, modified or redistributed without written permission. See [LICENSE](LICENSE) for the full terms.
