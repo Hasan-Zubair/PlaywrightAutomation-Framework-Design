@@ -31,6 +31,9 @@ jobs:
       BASE_URL: ${{ vars.BASE_URL }}
       STANDARD_USER: ${{ secrets.STANDARD_USER }}
       STANDARD_PASSWORD: ${{ secrets.STANDARD_PASSWORD }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      API_USERNAME: ${{ secrets.API_USERNAME }}
+      API_PASSWORD: ${{ secrets.API_PASSWORD }}
       TEST_WORKERS: ${{ vars.TEST_WORKERS }} # Optional; playwright.config.ts falls back to 1
 
     steps:
