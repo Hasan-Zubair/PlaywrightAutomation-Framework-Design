@@ -7,7 +7,10 @@ A test automation framework built from scratch with **Playwright** and **TypeScr
 
 The framework is built in phases, one feature branch and pull request per phase, so the commit history shows how it was designed and grown step by step.
 
-**Application under test:** [Swag Labs (saucedemo.com)](https://www.saucedemo.com/), a public demo store built for practising test automation.
+**Applications under test:**
+
+- **UI:** [Swag Labs (saucedemo.com)](https://www.saucedemo.com/), a public demo store built for practising test automation.
+- **API:** [Restful-Booker](https://restful-booker.herokuapp.com/), a public REST API built for practising API testing.
 
 ---
 
@@ -26,6 +29,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 - [Conventions](#conventions)
 - [Roadmap](#roadmap)
 - [Git Workflow](#git-workflow)
+- [License](#license)
 
 ---
 
@@ -43,10 +47,11 @@ The framework is built in phases, one feature branch and pull request per phase,
 
 ## Test Coverage
 
-46 UI tests per browser, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
+52 tests: 46 UI tests and 6 API tests, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
 
 | Area | Spec | Tests | What is covered |
 |---|---|---|---|
+| Auth API | `tests/api/Auth.spec.ts` | 6 | `POST /auth`: 15 invalid-credential cases (wrong, empty, missing, null, wrongly typed values, SQL injection), malformed JSON (400), wrong HTTP method (404), valid login returns a token, every login issues a new token, unknown body fields are ignored |
 | Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, and negative cases from CSV (one test per row): empty fields, wrong credentials, locked-out user, case sensitivity |
 | Inventory | `tests/inventory/Inventory.spec.ts` | 15 | Page load, product count and details, sorting (one test per sort option), adding and removing cart items, cart after reload, navigation to cart and product details |
 | Product details | `tests/product/ProductDetails.spec.ts` | 13 | Details of every product (one test per product), add and remove from the details page, Back to products keeps the cart, invalid product ids (one negative test per id) |
@@ -57,6 +62,8 @@ Expected values come from JSON and CSV files in `src/fixtures/`, not from the sp
 
 The goal of this repository is to show how an enterprise test framework is structured, not to cover every screen of the demo store, so coverage stops at the pages needed to demonstrate each pattern.
 
+**Known behaviour of the demo API.** Restful-Booker returns `200` with `{"reason":"Bad credentials"}` for a failed login, where a strict REST API would return `401`, and it answers a missing or empty field the same way instead of with a `400` validation error. The tests assert the API's actual behaviour and say so in a comment, and the key check on every failed login is that **no token** comes back.
+
 ---
 
 ## Architecture
@@ -66,9 +73,9 @@ flowchart TD
     Spec["Test spec"] --> App["AppPage<br/>(page manager)"]
     App --> Pages["Page objects<br/>(extend BasePage)"]
     App --> Components["Components<br/>(HeaderPage, FooterPage)"]
-    App -.-> Flows["API flows (planned)"]
-    Flows -.-> Services["API services<br/>(HTTP calls only)"]
-    Flows -.-> Assertions["API assertions<br/>(response validation)"]
+    App --> Flows["API flows<br/>(AuthFlow)"]
+    Flows --> Services["API services<br/>(HTTP calls only)"]
+    Flows --> Assertions["API assertions<br/>(response validation)"]
     Spec --> Data["Test data in src/fixtures<br/>(JSON, CSV via CsvReader)"]
 ```
 
@@ -77,10 +84,11 @@ flowchart TD
 - **Page objects** own locators and page actions, and extend `BasePage`.
 - **Components** are parts shared by several pages, such as the header (burger menu, cart icon and badge) and the footer. They are written once and reached through `AppPage` (`appPage.headerPage`, `appPage.footerPage`).
 - **Assertions live in page objects** as `verify…` methods. Action methods (`addToCart`, `openCart`, `logout`) only act, so each test shows what it checks.
-- **API layer** *(planned)* is split into three responsibilities:
-  - **Services** send HTTP requests and return `{ response, body }`, with no assertions.
-  - **Assertions** validate responses, for both positive and negative cases.
-  - **Flows** combine services and assertions into business processes.
+- **API layer** is split into three responsibilities, and specs reach it through `AppPage` (`appPage.authFlow`):
+  - **Services** (`AuthService`) send HTTP requests and return `{ response, body }`, with no assertions. Endpoints and headers are defined once per service, and the base URL comes from `API_BASE_URL`.
+  - **Assertions** (`AuthAssertions`) are static `verify…` methods that check the status code, body values and the exact set of keys, for both positive and negative cases.
+  - **Flows** (`AuthFlow`) call a service, pass the result to an assertion and return what the next step needs (for example the auth token). Each operation comes in `Positive`, `Negative` and `All` variants.
+  - `Helper.safeParseJson` parses JSON responses and returns plain-text responses (such as `Bad Request` or `Not Found`) as text, and fails with a readable message when a JSON response does not parse.
 
 ---
 
@@ -93,8 +101,8 @@ flowchart TD
 | **Page Manager / Facade** | `AppPage` | One entry point to all pages and components |
 | **Lazy initialisation** | `AppPage` getters | A page object is only created when a test accesses it |
 | **Page components** | `HeaderPage`, `FooterPage` | UI shared by many pages is modelled once and reused |
-| **Layered API architecture** *(planned)* | `src/api/` | Services → assertions → flows |
-| **Factory** *(planned)* | `src/fixtures/` | Generates synthetic test data |
+| **Layered API architecture** | `src/api/` | Services → assertions → flows |
+| **Factory** *(planned)* | `src/fixtures/factories/` | Generates synthetic test data for API request bodies |
 | **Data-driven testing** | Phases 2–4 | The same test logic runs against many data sets, from JSON and CSV |
 
 ---
@@ -107,7 +115,7 @@ flowchart TD
 | **O**pen/Closed | New pages extend `BasePage` without modifying it. New test cases are added as data rows in JSON or CSV, without changing the spec logic. |
 | **L**iskov Substitution | Any page object can be used wherever a `BasePage` is expected. |
 | **I**nterface Segregation | Small, focused types, such as `InvalidLogin`, which describes exactly one CSV row and nothing more. |
-| **D**ependency Inversion | Page objects receive Playwright's `page` through their constructor instead of creating it themselves, so the same classes work with any browser context. |
+| **D**ependency Inversion | Page objects receive Playwright's `page`, and API flows receive Playwright's `request`, through their constructors instead of creating them, so the same classes work with any browser or request context. |
 
 ---
 
@@ -120,11 +128,12 @@ flowchart TD
 │   │   └── regression.yml # Full suite on all browsers, twice a day and on demand
 │   └── pull_request_template.md  # Checklist pre-filled into every pull request
 ├── src/
-│   ├── api/               # (planned) API layer
-│   │   ├── services/      # Raw API calls (no assertions)
-│   │   ├── assertions/    # Response validation (positive and negative)
-│   │   └── flows/         # Business processes built from services + assertions
+│   ├── api/               # API layer (Restful-Booker)
+│   │   ├── services/      # Raw API calls, no assertions (AuthService)
+│   │   ├── assertions/    # Response validation, positive and negative (AuthAssertions)
+│   │   └── flows/         # Services + assertions combined into steps (AuthFlow)
 │   ├── fixtures/          # Test data: JSON (loginData, inventoryData, productDetailsData, footerData) and CSV (invalidLogins)
+│   │   └── factories/     # API test data (apiData.json: auth negative cases); data factories (planned)
 │   ├── pages/
 │   │   ├── BasePage.ts    # Base class for all page objects
 │   │   ├── AppPage.ts     # Page manager: access to all pages and components
@@ -133,8 +142,8 @@ flowchart TD
 │   │   ├── product/       # ProductDetailsPage
 │   │   ├── header/        # HeaderPage component (burger menu, cart icon, badge)
 │   │   └── footer/        # FooterPage component (social links, copyright)
-│   └── utils/             # Generic helpers, e.g. CsvReader (CSV file → typed objects)
-├── tests/                 # Test specs, grouped by feature (auth, inventory, product, header, footer)
+│   └── utils/             # Generic helpers: CsvReader (CSV file → typed objects), Helper (API response parsing)
+├── tests/                 # Test specs, grouped by feature (auth, inventory, product, header, footer) and api/
 ├── global-setup.ts        # Runs once before the suite
 ├── playwright.config.ts   # Playwright configuration
 ├── tsconfig.json          # TypeScript configuration (strict, path aliases)
@@ -180,8 +189,13 @@ Copy `.env.example` to `.env` in the project root and fill in the values. `.env`
 BASE_URL=            # Application under test, e.g. https://www.saucedemo.com
 STANDARD_USER=       # Username for the standard test account
 STANDARD_PASSWORD=   # Password for the standard test account
+API_BASE_URL=        # API under test, e.g. https://restful-booker.herokuapp.com
+API_USERNAME=        # API account username (Restful-Booker's public demo account)
+API_PASSWORD=        # API account password
 TEST_WORKERS=        # Optional: number of parallel workers (default 1)
 ```
+
+To run only the API tests: `npx playwright test tests/api --project=chromium`.
 
 ### Run the tests
 
@@ -237,6 +251,9 @@ CI has no `.env` file. The workflows read the same values from the repository se
 | `STANDARD_USER` | Secret | Test account username |
 | `STANDARD_PASSWORD` | Secret | Test account password |
 | `BASE_URL` | Variable | Not sensitive, and visible in the logs for easier debugging |
+| `API_USERNAME` | Secret | API account username |
+| `API_PASSWORD` | Secret | API account password |
+| `API_BASE_URL` | Variable | API under test. Without it, API requests fall back to `BASE_URL` and fail with the demo store's HTML pages. |
 | `TEST_WORKERS` | Variable (optional) | Number of parallel workers in CI. If it is not set, the config falls back to 1. |
 
 ### Running after a deployment
@@ -250,13 +267,13 @@ The steps to get CI running for this repository, for example on a fork. Steps 1�
 | # | Step | How it is done in this repository |
 |---|---|---|
 | 1 | **Install dotenv** | Already a dev dependency (`npm i -D dotenv`). |
-| 2 | **Create `.env` locally** | Copy `.env.example` to `.env` and fill in `BASE_URL`, `STANDARD_USER` and `STANDARD_PASSWORD`. |
+| 2 | **Create `.env` locally** | Copy `.env.example` to `.env` and fill in `BASE_URL`, `STANDARD_USER`, `STANDARD_PASSWORD`, `API_BASE_URL`, `API_USERNAME` and `API_PASSWORD`. |
 | 3 | **Keep local secrets out of git** | `.env` is listed in `.gitignore`. Only `.env.example`, with empty values, is committed. |
 | 4 | **Read credentials from the environment** | Specs read `process.env.STANDARD_USER` and `process.env.STANDARD_PASSWORD` directly, so the same code works with `.env` locally and with secrets in CI. The JSON files in `src/fixtures/` hold only expected values and public demo data, never real credentials, so they stay JSON. There are no fallback values: if a secret is missing, the test fails at login instead of silently using a placeholder account. |
 | 5 | **Page objects need no CI changes** | Each spec creates `AppPage` in `beforeEach` from Playwright's `page` and `request`. Nothing in the page objects reads credentials or depends on the environment. |
 | 6 | **Load environment variables in `playwright.config.ts`** | `dotenv.config()` loads `.env` when it exists. In CI there is no `.env`, so the values come from the workflow instead. GitHub sets `CI=true`, which switches the config to headless mode, retries, no slow motion and the CI reporters. |
 | 7 | **Add the workflows** | `.github/workflows/pr-checks.yml` and `.github/workflows/regression.yml`. |
-| 8 | **Add repository secrets and variables** | In **Settings → Secrets and variables → Actions**: secrets `STANDARD_USER` and `STANDARD_PASSWORD`; variable `BASE_URL` (and optionally `TEST_WORKERS`). Do this before the first run, or the tests fail at login. |
+| 8 | **Add repository secrets and variables** | In **Settings → Secrets and variables → Actions**: secrets `STANDARD_USER`, `STANDARD_PASSWORD`, `API_USERNAME` and `API_PASSWORD`; variables `BASE_URL` and `API_BASE_URL` (and optionally `TEST_WORKERS`). Do this before the first run, or the tests fail at login. |
 | 9 | **Add the CI badges to the README** | The two badges at the top of this file link to each workflow. They show a real status once each workflow has run on `main`. |
 | 10 | **Commit, push and open a pull request** | PR Checks starts when the pull request into `main` is opened. A push to a feature branch alone does not start it. |
 | 11 | **Protect `main`** *(optional)* | Not enabled in this single-maintainer repository. On a team project, in **Settings → Branches**, add a rule for `main` that requires the **Typecheck and tests (Chromium)** check to pass before merging. GitHub lists the check once it has run at least once. |
@@ -294,7 +311,8 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 | **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ✅ Done: invalid-login negative tests come from `invalidLogins.csv` through `CsvReader` |
 | **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern) | ⏭️ Skipped: JSON and CSV already cover the data-driven goal; a third format would add code without adding new value |
 | **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | ✅ Done: PR Checks on every pull request, scheduled 3-browser Regression twice a day, reports uploaded as artifacts |
-| **7. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
+| **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | 🚧 In progress: auth endpoint done (6 tests covering 20 cases); booking CRUD and the data factory are next |
+| **8. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
 
 ---
 
@@ -303,3 +321,11 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 - Each phase is developed on its own branch, for example `feature/data-driven-json`.
 - Work is merged into `main` through a pull request. Each pull request starts from the template in `.github/pull_request_template.md` and is merged only after the PR Checks workflow passes.
 - Branch prefixes: `feature/` for new work, `fix/` for bug fixes, `chore/` for tooling and configuration, `docs/` for documentation.
+
+---
+
+## License
+
+© 2026 Hasan Zubair. All rights reserved.
+
+This repository is shared as a portfolio, for viewing only. No part of it may be copied, modified or redistributed without written permission. See [LICENSE](LICENSE) for the full terms.
