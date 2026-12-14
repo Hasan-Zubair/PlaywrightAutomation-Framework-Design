@@ -13,13 +13,11 @@ test.describe("Footer Page Tests", () => {
     );
   });
 
-  //TC 23: Verify the footer and its copyright text are shown
   test("Verify footer is visible with the copyright text", async () => {
     await appPage.footerPage.verifyFooterIsVisible();
     await appPage.footerPage.verifyCopyrightText(footerData.copyrightText);
   });
 
-  //TC 22: One test per social link from footerData.json
   for (const socialLink of footerData.socialLinks) {
     test(`Verify ${socialLink.name} social link`, async () => {
       await appPage.footerPage.verifySocialLink(socialLink);

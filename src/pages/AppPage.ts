@@ -5,6 +5,7 @@ import { InventoryPage } from "./inventory/InventoryPage";
 import { HeaderPage } from "./header/HeaderPage";
 import { FooterPage } from "./footer/FooterPage";
 import { ProductDetailsPage } from "./product/ProductDetailsPage";
+import { AuthFlow } from "@api/flows/AuthFlow";
 
 export class AppPage extends BasePage {
   protected readonly request: APIRequestContext;
@@ -32,5 +33,9 @@ export class AppPage extends BasePage {
 
   get productDetailsPage(): ProductDetailsPage {
     return new ProductDetailsPage(this.page);
+  }
+
+  get authFlow(): AuthFlow {
+    return new AuthFlow(this.request);
   }
 }

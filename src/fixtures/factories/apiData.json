@@ -1,0 +1,100 @@
+{
+  "auth": {
+    "badCredentialsReason": "Bad credentials",
+    "invalidCredentials": [
+      {
+        "id": "AUTH-01",
+        "case": "Wrong password",
+        "body": { "username": "admin", "password": "wrongPassword1" }
+      },
+      {
+        "id": "AUTH-02",
+        "case": "Wrong username",
+        "body": { "username": "unknownUser", "password": "password123" }
+      },
+      {
+        "id": "AUTH-03",
+        "case": "Wrong username and password",
+        "body": { "username": "unknownUser", "password": "wrongPassword1" }
+      },
+      {
+        "id": "AUTH-04",
+        "case": "Empty username",
+        "body": { "username": "", "password": "password123" }
+      },
+      {
+        "id": "AUTH-05",
+        "case": "Empty password",
+        "body": { "username": "admin", "password": "" }
+      },
+      {
+        "id": "AUTH-06",
+        "case": "Empty username and password",
+        "body": { "username": "", "password": "" }
+      },
+      {
+        "id": "AUTH-07",
+        "case": "Missing username field",
+        "body": { "password": "password123" }
+      },
+      {
+        "id": "AUTH-08",
+        "case": "Missing password field",
+        "body": { "username": "admin" }
+      },
+      {
+        "id": "AUTH-09",
+        "case": "Empty body",
+        "body": {}
+      },
+      {
+        "id": "AUTH-10",
+        "case": "Username in wrong case",
+        "body": { "username": "ADMIN", "password": "password123" }
+      },
+      {
+        "id": "AUTH-11",
+        "case": "Password in wrong case",
+        "body": { "username": "admin", "password": "PASSWORD123" }
+      },
+      {
+        "id": "AUTH-12",
+        "case": "Username with leading and trailing spaces",
+        "body": { "username": " admin ", "password": "password123" }
+      },
+      {
+        "id": "AUTH-13",
+        "case": "Null username and password",
+        "body": { "username": null, "password": null }
+      },
+      {
+        "id": "AUTH-14",
+        "case": "Numbers instead of strings",
+        "body": { "username": 12345, "password": 67890 }
+      },
+      {
+        "id": "AUTH-15",
+        "case": "SQL injection",
+        "body": { "username": "admin' OR '1'='1", "password": "x' OR '1'='1" }
+      }
+    ],
+    "malformedJson": {
+      "id": "AUTH-16",
+      "case": "Malformed JSON body",
+      "rawBody": "{\"username\":\"admin\",",
+      "expectedStatus": 400,
+      "expectedText": "Bad Request"
+    },
+    "wrongMethod": {
+      "id": "AUTH-17",
+      "case": "GET instead of POST",
+      "expectedStatus": 404,
+      "expectedText": "Not Found"
+    },
+    "extraField": {
+      "id": "AUTH-20",
+      "case": "Unknown extra field is ignored",
+      "field": { "role": "superuser" }
+    }
+  }
+}
