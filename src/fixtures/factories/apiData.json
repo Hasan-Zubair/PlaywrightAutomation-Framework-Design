@@ -96,5 +96,11 @@
       "case": "Unknown extra field is ignored",
       "field": { "role": "superuser" }
     }
+  },
+
+  "ping": {
+    
   }
+
+
 }
