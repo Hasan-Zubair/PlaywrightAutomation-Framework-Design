@@ -6,6 +6,7 @@ import { HeaderPage } from "./header/HeaderPage";
 import { FooterPage } from "./footer/FooterPage";
 import { ProductDetailsPage } from "./product/ProductDetailsPage";
 import { AuthFlow } from "@api/flows/AuthFlow";
+import { PingFlow } from "@api/flows/PingFlow";
 
 export class AppPage extends BasePage {
   protected readonly request: APIRequestContext;
@@ -37,5 +38,9 @@ export class AppPage extends BasePage {
 
   get authFlow(): AuthFlow {
     return new AuthFlow(this.request);
+  }
+
+  get pingFlow(): PingFlow{
+    return new PingFlow(this.request)
   }
 }

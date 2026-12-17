@@ -99,8 +99,31 @@
   },
 
   "ping": {
-    
+    "healthy": {
+      "expectedStatus": 201,
+      "expectedText": "Created"
+    },
+    "notFound": {
+      "expectedStatus": 404,
+      "expectedText": "Not Found"
+    },
+    "invalidPaths": [
+      { "id": "PING-01", "case": "Unknown sub-path", "path": "/ping/extra" },
+      { "id": "PING-02", "case": "Misspelled path", "path": "/pings" }
+    ],
+    "validPaths": [
+      { "id": "PING-04", "case": "Trailing slash", "path": "/ping/" },
+      {
+        "id": "PING-05",
+        "case": "Unknown query string is ignored",
+        "path": "/ping?x=1"
+      },
+      { "id": "PING-06", "case": "Path is not case-sensitive", "path": "/PING" }
+    ],
+    "acceptJson": {
+      "id": "PING-07",
+      "case": "Accept application/json still returns text/plain",
+      "headers": { "Accept": "application/json" }
+    }
   }
-
-
 }
