@@ -59,6 +59,22 @@ export class BookingService {
     };
   }
 
+  // ==================== AUTH HEADERS ====================
+
+  // Restful-Booker reads the token from a cookie
+  getHeadersWithToken(token: string): Record<string, string> {
+    return { ...this.headers, Cookie: `token=${token}` };
+  }
+
+  // The alternative to a token: Basic auth with the API username and password
+  getHeadersWithBasicAuth(
+    username: string,
+    password: string,
+  ): Record<string, string> {
+    const encoded = Buffer.from(`${username}:${password}`).toString("base64");
+    return { ...this.headers, Authorization: `Basic ${encoded}` };
+  }
+
   // ==================== CREATE (POST /booking) ====================
 
   // Positive: a valid body from BookingFactory
@@ -115,6 +131,50 @@ export class BookingService {
       headers: this.headers,
     });
     const responseBody = await Helper.safeParseJson<T>(response);
+    return { response, body: responseBody };
+  }
+
+  // ==================== UPDATE (PUT /booking/{id}) ====================
+
+  // T defaults to Booking; negative cases use <string> for the 403 / 405 / 400 text
+  async updateBooking<T = Booking>(
+    id: number | string,
+    booking: Booking,
+    headers: Record<string, string> = this.headers,
+  ): Promise<ApiResult<T>> {
+    const response = await this.request.put(this.endpoints.bookingById(id), {
+      data: booking,
+      headers,
+    });
+    const responseBody = await Helper.safeParseJson<T>(response);
+    return { response, body: responseBody };
+  }
+
+  // Missing fields, partial body, extra fields; sent exactly as given
+  async updateBookingWithBody<T = string>(
+    id: number | string,
+    requestBody: Record<string, unknown>,
+    headers: Record<string, string> = this.headers,
+  ): Promise<ApiResult<T>> {
+    const response = await this.request.put(this.endpoints.bookingById(id), {
+      data: requestBody,
+      headers,
+    });
+    const responseBody = await Helper.safeParseJson<T>(response);
+    return { response, body: responseBody };
+  }
+
+  // Malformed JSON string
+  async updateBookingWithRawBody(
+    id: number | string,
+    rawBody: string,
+    headers: Record<string, string> = this.headers,
+  ): Promise<ApiResult<string>> {
+    const response = await this.request.put(this.endpoints.bookingById(id), {
+      data: rawBody,
+      headers,
+    });
+    const responseBody = await Helper.safeParseJson<string>(response);
     return { response, body: responseBody };
   }
 }
