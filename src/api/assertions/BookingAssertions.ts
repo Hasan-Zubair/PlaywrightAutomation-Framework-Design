@@ -116,4 +116,40 @@ export class BookingAssertions {
     ).toBe(true);
     expect(body).toContainEqual({ bookingid: bookingId });
   }
+
+  // ==================== GET BOOKING (GET /booking/{id}) ====================
+
+  /** Negative: GET-01 to GET-05. Unknown or invalid id (404, plain text) */
+  static verifyBookingNotFound(
+    response: APIResponse,
+    body: string,
+    expected: ExpectedTextResponse,
+  ): void {
+    expect(response.status()).toBe(expected.expectedStatus);
+    expect(body).toBe(expected.expectedText);
+  }
+
+  /**
+   * Negative: GET-06, GET-07. An invalid id like "1.5" is read as id 1 instead of being rejected (known defect).
+   * Compared with a live request for id 1, because other people can change booking 1 on the shared API.
+   */
+  static verifySameResponse(
+    response: APIResponse,
+    body: unknown,
+    expectedResponse: APIResponse,
+    expectedBody: unknown,
+  ): void {
+    expect(response.status()).toBe(expectedResponse.status());
+    expect(body).toEqual(expectedBody);
+  }
+
+  /** Positive: GET-08 to GET-10. The stored booking equals what was created (and has no bookingid field) */
+  static verifyBookingDetails(
+    response: APIResponse,
+    body: Booking,
+    expectedBooking: Booking,
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(body).toEqual(expectedBooking);
+  }
 }

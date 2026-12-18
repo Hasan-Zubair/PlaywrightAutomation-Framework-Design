@@ -41,17 +41,20 @@ The framework is built in phases, one feature branch and pull request per phase,
 | TypeScript (strict mode) | Type safety across pages, flows and test data |
 | dotenv | Environment configuration from `.env` files |
 | csv-parse | Reads CSV test data into typed objects |
+| @faker-js/faker | Generates synthetic API request data (booking names, prices, dates) |
 | GitHub Actions | CI/CD: a fast check on every pull request and a scheduled full regression |
 
 ---
 
 ## Test Coverage
 
-52 tests: 46 UI tests and 6 API tests, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
+74 tests: 46 UI tests and 28 API tests, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
 
 | Area | Spec | Tests | What is covered |
 |---|---|---|---|
 | Auth API | `tests/api/Auth.spec.ts` | 6 | `POST /auth`: 15 invalid-credential cases (wrong, empty, missing, null, wrongly typed values, SQL injection), malformed JSON (400), wrong HTTP method (404), valid login returns a token, every login issues a new token, unknown body fields are ignored |
+| Ping API | `tests/api/Ping.spec.ts` | 4 | `GET /ping`: health check returns 201, unknown and misspelled paths return 404, trailing slash, query string and uppercase path are accepted, `Accept: application/json` still returns plain text |
+| Booking API | `tests/api/Booking.spec.ts` | 18 | `POST /booking` (28 cases): missing fields, invalid bodies, malformed JSON, invalid values the API accepts, valid create, unique ids, accepted variations. `GET /booking` (23 cases): name and date filters, case sensitivity, invalid dates, unique-name exact match, unfiltered list. `GET /booking/{id}` (10 cases): unknown and invalid ids, loosely parsed ids, booking returned exactly as created |
 | Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, and negative cases from CSV (one test per row): empty fields, wrong credentials, locked-out user, case sensitivity |
 | Inventory | `tests/inventory/Inventory.spec.ts` | 15 | Page load, product count and details, sorting (one test per sort option), adding and removing cart items, cart after reload, navigation to cart and product details |
 | Product details | `tests/product/ProductDetails.spec.ts` | 13 | Details of every product (one test per product), add and remove from the details page, Back to products keeps the cart, invalid product ids (one negative test per id) |
@@ -64,6 +67,15 @@ The goal of this repository is to show how an enterprise test framework is struc
 
 **Known behaviour of the demo API.** Restful-Booker returns `200` with `{"reason":"Bad credentials"}` for a failed login, where a strict REST API would return `401`, and it answers a missing or empty field the same way instead of with a `400` validation error. The tests assert the API's actual behaviour and say so in a comment, and the key check on every failed login is that **no token** comes back.
 
+Other behaviour the tests pin down, each marked in its test as a known defect:
+
+- `GET /ping` returns `201 Created` instead of `200`.
+- `POST /booking` returns `500` (not `400`) for a missing field, and accepts invalid values with `200`: a text price is stored as `null`, an impossible date as `0NaN-aN-aN`, and a checkout before the checkin is accepted.
+- `GET /booking` date filters differ from the documentation: `checkin` excludes the exact date, and `checkout` returns bookings that end **on or before** the date instead of after it. An invalid date returns `500`.
+- `GET /booking/{id}` reads `1.5` or `1 OR 1=1` as id `1` instead of rejecting them.
+
+Because Restful-Booker is shared with other users, tests never rely on data they did not create: each search uses a booking with a unique generated name, and the unfiltered list is checked for its shape, never its size.
+
 ---
 
 ## Architecture
@@ -73,7 +85,7 @@ flowchart TD
     Spec["Test spec"] --> App["AppPage<br/>(page manager)"]
     App --> Pages["Page objects<br/>(extend BasePage)"]
     App --> Components["Components<br/>(HeaderPage, FooterPage)"]
-    App --> Flows["API flows<br/>(AuthFlow)"]
+    App --> Flows["API flows<br/>(AuthFlow, PingFlow, BookingFlow)"]
     Flows --> Services["API services<br/>(HTTP calls only)"]
     Flows --> Assertions["API assertions<br/>(response validation)"]
     Spec --> Data["Test data in src/fixtures<br/>(JSON, CSV via CsvReader)"]
@@ -85,9 +97,9 @@ flowchart TD
 - **Components** are parts shared by several pages, such as the header (burger menu, cart icon and badge) and the footer. They are written once and reached through `AppPage` (`appPage.headerPage`, `appPage.footerPage`).
 - **Assertions live in page objects** as `verify…` methods. Action methods (`addToCart`, `openCart`, `logout`) only act, so each test shows what it checks.
 - **API layer** is split into three responsibilities, and specs reach it through `AppPage` (`appPage.authFlow`):
-  - **Services** (`AuthService`) send HTTP requests and return `{ response, body }`, with no assertions. Endpoints and headers are defined once per service, and the base URL comes from `API_BASE_URL`.
-  - **Assertions** (`AuthAssertions`) are static `verify…` methods that check the status code, body values and the exact set of keys, for both positive and negative cases.
-  - **Flows** (`AuthFlow`) call a service, pass the result to an assertion and return what the next step needs (for example the auth token). Each operation comes in `Positive`, `Negative` and `All` variants.
+  - **Services** (`AuthService`, `PingService`, `BookingService`) send HTTP requests and return `{ response, body }`, with no assertions. Endpoints and headers are defined once per service, and the base URL comes from `API_BASE_URL`.
+  - **Assertions** (`AuthAssertions`, `PingAssertions`, `BookingAssertions`) are static `verify…` methods that check the status code, body values and the exact set of keys, for both positive and negative cases.
+  - **Flows** (`AuthFlow`, `PingFlow`, `BookingFlow`) call a service, pass the result to an assertion and return what the next step needs (for example the auth token). Each operation comes in `Positive`, `Negative` and `All` variants.
   - `Helper.safeParseJson` parses JSON responses and returns plain-text responses (such as `Bad Request` or `Not Found`) as text, and fails with a readable message when a JSON response does not parse.
 
 ---
@@ -102,7 +114,7 @@ flowchart TD
 | **Lazy initialisation** | `AppPage` getters | A page object is only created when a test accesses it |
 | **Page components** | `HeaderPage`, `FooterPage` | UI shared by many pages is modelled once and reused |
 | **Layered API architecture** | `src/api/` | Services → assertions → flows |
-| **Factory** *(planned)* | `src/fixtures/factories/` | Generates synthetic test data for API request bodies |
+| **Factory** | `BookingFactory` | Builds a valid booking with random synthetic values; a test overrides only the field it is about, e.g. `BookingFactory.create({ totalprice: -1 })` |
 | **Data-driven testing** | Phases 2–4 | The same test logic runs against many data sets, from JSON and CSV |
 
 ---
@@ -129,11 +141,11 @@ flowchart TD
 │   └── pull_request_template.md  # Checklist pre-filled into every pull request
 ├── src/
 │   ├── api/               # API layer (Restful-Booker)
-│   │   ├── services/      # Raw API calls, no assertions (AuthService)
-│   │   ├── assertions/    # Response validation, positive and negative (AuthAssertions)
-│   │   └── flows/         # Services + assertions combined into steps (AuthFlow)
+│   │   ├── services/      # Raw API calls, no assertions (AuthService, PingService, BookingService)
+│   │   ├── assertions/    # Response validation, positive and negative (Auth, Ping, Booking)
+│   │   └── flows/         # Services + assertions combined into steps (Auth, Ping, Booking)
 │   ├── fixtures/          # Test data: JSON (loginData, inventoryData, productDetailsData, footerData) and CSV (invalidLogins)
-│   │   └── factories/     # API test data (apiData.json: auth negative cases); data factories (planned)
+│   │   └── factories/     # apiData.json (API test cases) and BookingFactory (synthetic request bodies)
 │   ├── pages/
 │   │   ├── BasePage.ts    # Base class for all page objects
 │   │   ├── AppPage.ts     # Page manager: access to all pages and components
@@ -311,7 +323,7 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 | **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ✅ Done: invalid-login negative tests come from `invalidLogins.csv` through `CsvReader` |
 | **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern) | ⏭️ Skipped: JSON and CSV already cover the data-driven goal; a third format would add code without adding new value |
 | **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | ✅ Done: PR Checks on every pull request, scheduled 3-browser Regression twice a day, reports uploaded as artifacts |
-| **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | 🚧 In progress: auth endpoint done (6 tests covering 20 cases); booking CRUD and the data factory are next |
+| **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | 🚧 In progress: auth, ping, create booking, search bookings and get booking done (28 tests covering 88 cases), with a faker-based data factory; update, partial update and delete are next |
 | **8. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
 
 ---

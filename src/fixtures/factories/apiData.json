@@ -283,5 +283,26 @@
       "id": "IDS-23",
       "case": "No filters returns every booking id"
     }
+  },
+  "getBooking": {
+    "notFound": {
+      "expectedStatus": 404,
+      "expectedText": "Not Found"
+    },
+    "unknownIds": [
+      { "id": "GET-01", "case": "Id that does not exist", "bookingId": "999999999" },
+      { "id": "GET-02", "case": "Id zero", "bookingId": "0" },
+      { "id": "GET-03", "case": "Negative id", "bookingId": "-1" },
+      { "id": "GET-04", "case": "Text id", "bookingId": "abc" },
+      { "id": "GET-05", "case": "Id larger than any number the API stores", "bookingId": "99999999999999999999" }
+    ],
+    "looseIds": [
+      { "id": "GET-06", "case": "Decimal id is read as its whole number", "bookingId": "1.5", "sameAs": "1" },
+      { "id": "GET-07", "case": "SQL-style id is read up to the first non-digit", "bookingId": "1 OR 1=1", "sameAs": "1" }
+    ],
+    "idVariations": [
+      { "id": "GET-09", "case": "Id with leading zeros", "path": "000{id}" },
+      { "id": "GET-10", "case": "Id with spaces around it", "path": " {id} " }
+    ]
   }
 }
