@@ -125,5 +125,163 @@
       "case": "Accept application/json still returns text/plain",
       "headers": { "Accept": "application/json" }
     }
+  },
+  "booking": {
+    "serverError": {
+      "expectedStatus": 500,
+      "expectedText": "Internal Server Error"
+    },
+    "badRequest": {
+      "expectedStatus": 400,
+      "expectedText": "Bad Request"
+    },
+    "missingFields": [
+      { "id": "BOOK-01", "case": "Missing firstname", "field": "firstname" },
+      { "id": "BOOK-02", "case": "Missing lastname", "field": "lastname" },
+      { "id": "BOOK-03", "case": "Missing totalprice", "field": "totalprice" },
+      { "id": "BOOK-04", "case": "Missing depositpaid", "field": "depositpaid" },
+      { "id": "BOOK-05", "case": "Missing bookingdates", "field": "bookingdates" },
+      { "id": "BOOK-06", "case": "Missing checkin date", "field": "bookingdates.checkin" },
+      { "id": "BOOK-07", "case": "Missing checkout date", "field": "bookingdates.checkout" }
+    ],
+    "invalidRawBodies": [
+      { "id": "BOOK-08", "case": "Empty body", "rawBody": "{}" },
+      { "id": "BOOK-09", "case": "Array instead of an object", "rawBody": "[]" }
+    ],
+    "invalidFieldValues": [
+      { "id": "BOOK-10", "case": "firstname is a number", "override": { "firstname": 12345 } },
+      { "id": "BOOK-11", "case": "firstname is null", "override": { "firstname": null } }
+    ],
+    "malformedJson": {
+      "id": "BOOK-12",
+      "case": "Malformed JSON body",
+      "rawBody": "{\"firstname\":"
+    },
+    "acceptedInvalid": [
+      {
+        "id": "BOOK-13",
+        "case": "Text price is stored as null",
+        "override": { "totalprice": "abc" },
+        "expectedStored": { "totalprice": null }
+      },
+      {
+        "id": "BOOK-14",
+        "case": "Negative price is accepted",
+        "override": { "totalprice": -50 },
+        "expectedStored": { "totalprice": -50 }
+      },
+      {
+        "id": "BOOK-15",
+        "case": "Impossible checkin date is stored as NaN",
+        "override": { "bookingdates": { "checkin": "2031-13-45", "checkout": "2031-05-04" } },
+        "expectedStored": { "bookingdates": { "checkin": "0NaN-aN-aN", "checkout": "2031-05-04" } }
+      },
+      {
+        "id": "BOOK-16",
+        "case": "Text checkin date is stored as NaN",
+        "override": { "bookingdates": { "checkin": "abc", "checkout": "2031-05-04" } },
+        "expectedStored": { "bookingdates": { "checkin": "0NaN-aN-aN", "checkout": "2031-05-04" } }
+      },
+      {
+        "id": "BOOK-17",
+        "case": "Checkout before checkin is accepted",
+        "override": { "bookingdates": { "checkin": "2031-05-10", "checkout": "2031-05-01" } },
+        "expectedStored": { "bookingdates": { "checkin": "2031-05-10", "checkout": "2031-05-01" } }
+      },
+      {
+        "id": "BOOK-18",
+        "case": "Empty firstname is accepted",
+        "override": { "firstname": "" },
+        "expectedStored": { "firstname": "" }
+      },
+      {
+        "id": "BOOK-19",
+        "case": "DD-MM-YYYY checkin is read with month and day swapped",
+        "override": { "bookingdates": { "checkin": "01-05-2031", "checkout": "2031-05-04" } },
+        "expectedStored": { "bookingdates": { "checkin": "2031-01-05", "checkout": "2031-05-04" } }
+      },
+      {
+        "id": "BOOK-20",
+        "case": "Decimal price is truncated",
+        "override": { "totalprice": 99.99 },
+        "expectedStored": { "totalprice": 99 }
+      }
+    ],
+    "optionalField": {
+      "id": "BOOK-23",
+      "case": "additionalneeds can be left out",
+      "field": "additionalneeds"
+    },
+    "acceptedVariations": [
+      {
+        "id": "BOOK-24",
+        "case": "String price and deposit are converted",
+        "override": { "totalprice": "120", "depositpaid": "yes" },
+        "expectedStored": { "totalprice": 120, "depositpaid": true },
+        "absentKeys": []
+      },
+      {
+        "id": "BOOK-25",
+        "case": "Zero price is accepted",
+        "override": { "totalprice": 0 },
+        "expectedStored": { "totalprice": 0 },
+        "absentKeys": []
+      },
+      {
+        "id": "BOOK-26",
+        "case": "Unknown extra field is ignored",
+        "override": { "role": "admin" },
+        "expectedStored": {},
+        "absentKeys": ["role"]
+      },
+      {
+        "id": "BOOK-28",
+        "case": "Script tag in firstname is stored as plain text",
+        "override": { "firstname": "<script>alert(1)</script>" },
+        "expectedStored": { "firstname": "<script>alert(1)</script>" },
+        "absentKeys": []
+      }
+    ],
+    "longFirstname": {
+      "id": "BOOK-27",
+      "case": "300-character firstname is stored in full",
+      "length": 300
+    }
+  },
+  "bookingIds": {
+    "excluded": [
+      { "id": "IDS-01", "case": "Unknown firstname", "filters": { "firstname": "NoSuchPersonXyz" } },
+      { "id": "IDS-02", "case": "Firstname in lowercase", "filters": { "firstname": "{firstnameLower}" } },
+      { "id": "IDS-03", "case": "Firstname in uppercase", "filters": { "firstname": "{firstnameUpper}" } },
+      { "id": "IDS-04", "case": "Partial firstname", "filters": { "firstname": "{firstnamePartial}" } },
+      { "id": "IDS-05", "case": "Firstname with spaces around it", "filters": { "firstname": "{firstnamePadded}" } },
+      { "id": "IDS-06", "case": "Correct firstname with a wrong lastname", "filters": { "firstname": "{firstname}", "lastname": "NoSuchLastnameXyz" } },
+      { "id": "IDS-07", "case": "Empty firstname", "filters": { "firstname": "" } },
+      { "id": "IDS-08", "case": "SQL injection in firstname", "filters": { "firstname": "' OR '1'='1" } },
+      { "id": "IDS-12", "case": "Checkin equal to the booking's checkin is excluded (docs say >=)", "filters": { "firstname": "{firstname}", "checkin": "{checkin}" } },
+      { "id": "IDS-13", "case": "Checkin one day after the booking's checkin", "filters": { "firstname": "{firstname}", "checkin": "{checkin+1}" } },
+      { "id": "IDS-14", "case": "Checkout one day before the booking's checkout is excluded (docs say >=)", "filters": { "firstname": "{firstname}", "checkout": "{checkout-1}" } }
+    ],
+    "invalidDates": [
+      { "id": "IDS-09", "case": "Impossible checkin date", "filters": { "firstname": "{firstname}", "checkin": "2032-13-45" } },
+      { "id": "IDS-10", "case": "Text checkin date", "filters": { "firstname": "{firstname}", "checkin": "abc" } },
+      { "id": "IDS-11", "case": "Impossible checkout date", "filters": { "firstname": "{firstname}", "checkout": "2032-13-45" } }
+    ],
+    "exactMatch": [
+      { "id": "IDS-15", "case": "Filter by firstname", "filters": { "firstname": "{firstname}" } },
+      { "id": "IDS-16", "case": "Filter by lastname", "filters": { "lastname": "{lastname}" } },
+      { "id": "IDS-17", "case": "Filter by firstname and lastname", "filters": { "firstname": "{firstname}", "lastname": "{lastname}" } }
+    ],
+    "included": [
+      { "id": "IDS-18", "case": "Checkin one day before the booking's checkin", "filters": { "firstname": "{firstname}", "checkin": "{checkin-1}" } },
+      { "id": "IDS-19", "case": "Checkout equal to the booking's checkout", "filters": { "firstname": "{firstname}", "checkout": "{checkout}" } },
+      { "id": "IDS-20", "case": "Checkout one day after the booking's checkout is included (docs say it should not be)", "filters": { "firstname": "{firstname}", "checkout": "{checkout+1}" } },
+      { "id": "IDS-21", "case": "Checkin before and checkout after (date range)", "filters": { "firstname": "{firstname}", "checkin": "{checkin-1}", "checkout": "{checkout+1}" } },
+      { "id": "IDS-22", "case": "Unknown query parameter is ignored", "filters": { "firstname": "{firstname}", "foo": "bar" } }
+    ],
+    "noFilters": {
+      "id": "IDS-23",
+      "case": "No filters returns every booking id"
+    }
   }
 }
