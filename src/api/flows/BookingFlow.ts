@@ -340,6 +340,82 @@ export class BookingFlow {
   }
 
   // ==========================================================================
+  //  GET BOOKING (GET /booking/{id})
+  // ==========================================================================
+
+  // GET-01 to GET-05: unknown, zero, negative, text and oversized ids return 404
+  async getBookingNotFoundNegative(): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking - Not Found (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.getBooking.unknownIds) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, row.bookingId);
+      const { response, body } = await this.api.getBooking<string>(row.bookingId);
+      console.log("\x1b[1mGet Booking Response:\x1b[0m", body);
+      Assertions.verifyBookingNotFound(response, body, apiData.getBooking.notFound);
+    }
+  }
+
+  // GET-06, GET-07: loosely parsed ids return the same booking as the id they start with (known defect)
+  async getBookingWithLooseIdNegative(): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking - Loosely Parsed Id (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.getBooking.looseIds) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, `"${row.bookingId}" vs "${row.sameAs}"`);
+      const actual = await this.api.getBooking<unknown>(encodeURIComponent(row.bookingId));
+      const expected = await this.api.getBooking<unknown>(row.sameAs);
+      console.log("\x1b[1mGet Booking Response:\x1b[0m", JSON.stringify(actual.body));
+      Assertions.verifySameResponse(actual.response, actual.body, expected.response, expected.body);
+    }
+  }
+
+  // GET-08: the booking is returned exactly as it was created
+  async getBookingPositive(created: {
+    bookingId: number;
+    booking: Booking;
+  }): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking (Positive Only)---------------------------",
+    );
+
+    const { response, body } = await this.api.getBooking(created.bookingId);
+    console.log("\x1b[1mGet Booking Response:\x1b[0m", JSON.stringify(body, null, 2));
+    Assertions.verifyBookingDetails(response, body, created.booking);
+  }
+
+  // GET-09, GET-10: leading zeros and surrounding spaces still find the booking
+  async getBookingWithIdVariationsPositive(created: {
+    bookingId: number;
+    booking: Booking;
+  }): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking - Id Variations (Positive Only)---------------------------",
+    );
+
+    for (const row of apiData.getBooking.idVariations) {
+      const path = row.path.replace("{id}", String(created.bookingId));
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, `"${path}"`);
+      const { response, body } = await this.api.getBooking(encodeURIComponent(path));
+      console.log("\x1b[1mGet Booking Response:\x1b[0m", JSON.stringify(body));
+      Assertions.verifyBookingDetails(response, body, created.booking);
+    }
+  }
+
+  // Negatives first, then the positives
+  async getBookingAll(created: {
+    bookingId: number;
+    booking: Booking;
+  }): Promise<void> {
+    await this.getBookingNotFoundNegative();
+    await this.getBookingWithLooseIdNegative();
+    await this.getBookingPositive(created);
+    await this.getBookingWithIdVariationsPositive(created);
+  }
+
+  // ==========================================================================
   //  HELPERS
   // ==========================================================================
 

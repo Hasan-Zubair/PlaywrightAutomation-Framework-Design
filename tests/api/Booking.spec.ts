@@ -91,3 +91,41 @@ test.describe.serial("Get Booking Ids API Tests", () => {
     await appPage.bookingFlow.getAllBookingIdsPositive(created);
   });
 });
+
+test.describe.serial("Get Booking API Tests", () => {
+  let appPage: AppPage;
+  let created: { bookingId: number; booking: Booking };
+
+  test.beforeEach(async ({ page, request }) => {
+    appPage = new AppPage(page, request);
+  });
+
+  //Setup: one booking, read back by the tests below
+  test("Create a booking to read", async () => {
+    created = await appPage.bookingFlow.createBookingPositive();
+  });
+
+  // ==================== NEGATIVE ====================
+
+  //GET-01 to GET-05: unknown or invalid ids return 404
+  test("Verify an unknown booking id returns Not Found", async () => {
+    await appPage.bookingFlow.getBookingNotFoundNegative();
+  });
+
+  //GET-06, GET-07: loosely parsed ids are not rejected (known defect)
+  test("Verify loosely parsed ids return the booking of their leading number", async () => {
+    await appPage.bookingFlow.getBookingWithLooseIdNegative();
+  });
+
+  // ==================== POSITIVE ====================
+
+  //GET-08: the booking is returned exactly as created
+  test("Verify getting a booking by id returns its details", async () => {
+    await appPage.bookingFlow.getBookingPositive(created);
+  });
+
+  //GET-09, GET-10: leading zeros and surrounding spaces still find the booking
+  test("Verify id variations still return the booking", async () => {
+    await appPage.bookingFlow.getBookingWithIdVariationsPositive(created);
+  });
+});
