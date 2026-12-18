@@ -129,3 +129,70 @@ test.describe.serial("Get Booking API Tests", () => {
     await appPage.bookingFlow.getBookingWithIdVariationsPositive(created);
   });
 });
+
+test.describe.serial("Update Booking API Tests", () => {
+  let appPage: AppPage;
+  let token: string;
+  let created: { bookingId: number; booking: Booking };
+  const username = process.env.API_USERNAME!;
+  const password = process.env.API_PASSWORD!;
+
+  test.beforeEach(async ({ page, request }) => {
+    appPage = new AppPage(page, request);
+  });
+
+  //Setup: a token from /auth and one booking, shared by every update below
+  test("Get a token and create a booking to update", async () => {
+    ({ token } = await appPage.authFlow.authenticatePositive(username, password));
+    created = await appPage.bookingFlow.createBookingPositive();
+  });
+
+  // ==================== NEGATIVE ====================
+
+  //PUT-01 to PUT-06: missing or wrong credentials return 403 and change nothing
+  test("Verify updating without valid credentials returns Forbidden", async () => {
+    await appPage.bookingFlow.updateBookingUnauthorizedNegative(created, token);
+  });
+
+  //PUT-07, PUT-08: unknown or text id returns 405 (known defect)
+  test("Verify updating an unknown booking id returns Method Not Allowed", async () => {
+    await appPage.bookingFlow.updateBookingWithUnknownIdNegative(token);
+  });
+
+  //PUT-09 to PUT-12, PUT-21: invalid bodies are rejected and change nothing
+  test("Verify invalid update bodies are rejected", async () => {
+    await appPage.bookingFlow.updateBookingWithInvalidBodiesNegative(created, token);
+  });
+
+  //PUT-13, PUT-14, PUT-22: invalid values are accepted and stored (known defects)
+  test("Verify invalid update values the API accepts are stored", async () => {
+    await appPage.bookingFlow.updateBookingWithInvalidValuesNegative(created, token);
+  });
+
+  //PUT-15: bookingid in the body returns 405 and deletes the booking (critical defect)
+  test("Verify bookingid in the update body deletes the booking", async () => {
+    await appPage.bookingFlow.updateBookingWithBookingIdInBodyNegative(token);
+  });
+
+  // ==================== POSITIVE ====================
+
+  //PUT-16 (AUTH-21): the token from /auth updates the booking
+  test("Verify updating a booking with a token", async () => {
+    created = await appPage.bookingFlow.updateBookingPositive(created, token);
+  });
+
+  //PUT-17: Basic auth works instead of a token
+  test("Verify updating a booking with Basic auth", async () => {
+    await appPage.bookingFlow.updateBookingWithBasicAuthPositive(created, username, password);
+  });
+
+  //PUT-18: the same token works for more than one update
+  test("Verify the same token can update twice", async () => {
+    await appPage.bookingFlow.updateBookingTwiceWithSameTokenPositive(created, token);
+  });
+
+  //PUT-19, PUT-20: a left-out field keeps its old value, an unknown field is ignored
+  test("Verify update variations are stored correctly", async () => {
+    await appPage.bookingFlow.updateBookingVariationsPositive(created, token);
+  });
+});

@@ -152,4 +152,77 @@ export class BookingAssertions {
     expect(response.status()).toBe(200);
     expect(body).toEqual(expectedBooking);
   }
+
+  // ==================== UPDATE (PUT /booking/{id}) ====================
+  // PUT-09 to PUT-12 reuse verifyBadRequest; PUT-21 reuses verifyServerError.
+  // PUT-15 checks the follow-up GET with verifyBookingNotFound.
+
+  /** Negative: PUT-01 to PUT-06. Missing, wrong or wrongly sent credentials (403, plain text) */
+  static verifyForbidden(
+    response: APIResponse,
+    body: string,
+    expected: ExpectedTextResponse,
+  ): void {
+    expect(response.status()).toBe(expected.expectedStatus);
+    expect(body).toBe(expected.expectedText);
+  }
+
+  /** Negative: PUT-07, PUT-08, PUT-15. Unknown id or bookingid in the body returns 405, where 404 / 400 is expected (known defect) */
+  static verifyMethodNotAllowed(
+    response: APIResponse,
+    body: string,
+    expected: ExpectedTextResponse,
+  ): void {
+    expect(response.status()).toBe(expected.expectedStatus);
+    expect(body).toBe(expected.expectedText);
+  }
+
+  /** Negative: after a rejected update, a GET still returns the booking as it was before */
+  static verifyBookingUnchanged(
+    response: APIResponse,
+    body: Booking,
+    originalBooking: Booking,
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(body).toEqual(originalBooking);
+  }
+
+  /** Positive: PUT-16 to PUT-18. The response is the new booking exactly as sent, with no bookingid */
+  static verifyBookingUpdated(
+    response: APIResponse,
+    body: Booking,
+    sentBooking: Booking,
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(body).toEqual(sentBooking);
+    expect(body).not.toHaveProperty("bookingid");
+  }
+
+  /**
+   * PUT-13, PUT-14, PUT-22 (accepted invalid input, known defects) and PUT-20 (unknown field ignored).
+   * Checks only the fields under test; the rest is random factory data.
+   */
+  static verifyUpdatedValues(
+    response: APIResponse,
+    body: Booking,
+    expectedStored: Record<string, unknown>,
+    absentKeys: string[] = [],
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(body).toMatchObject(expectedStored);
+    for (const key of absentKeys) {
+      expect(body).not.toHaveProperty(key);
+    }
+  }
+
+  /** PUT-19. A field left out of a PUT keeps its old value instead of being cleared (known defect: PUT should replace the whole booking) */
+  static verifyOmittedFieldKept(
+    response: APIResponse,
+    body: Booking,
+    field: keyof Booking,
+    previousValue: unknown,
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(body[field]).toEqual(previousValue);
+  }
 }

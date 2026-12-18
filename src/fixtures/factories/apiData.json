@@ -304,5 +304,82 @@
       { "id": "GET-09", "case": "Id with leading zeros", "path": "000{id}" },
       { "id": "GET-10", "case": "Id with spaces around it", "path": " {id} " }
     ]
+  },
+  "updateBooking": {
+    "forbidden": {
+      "expectedStatus": 403,
+      "expectedText": "Forbidden"
+    },
+    "methodNotAllowed": {
+      "expectedStatus": 405,
+      "expectedText": "Method Not Allowed"
+    },
+    "unauthorized": [
+      { "id": "PUT-01", "case": "No token", "auth": "none" },
+      { "id": "PUT-02", "case": "Wrong token", "auth": "token", "token": "abc123wrong" },
+      { "id": "PUT-03", "case": "Empty token", "auth": "token", "token": "" },
+      { "id": "PUT-04", "case": "Wrong Basic auth credentials", "auth": "basic", "username": "wronguser", "password": "wrongpass" },
+      { "id": "PUT-05", "case": "Valid token sent as a Bearer header (only the cookie is read)", "auth": "bearer" }
+    ],
+    "unauthorizedUnknownId": {
+      "id": "PUT-06",
+      "case": "No token on an unknown id (auth is checked before the id)",
+      "bookingId": "999999999"
+    },
+    "unknownIds": [
+      { "id": "PUT-07", "case": "Id that does not exist (should be 404)", "bookingId": "999999999" },
+      { "id": "PUT-08", "case": "Text id (should be 404)", "bookingId": "abc" }
+    ],
+    "missingFields": [
+      { "id": "PUT-09", "case": "Missing firstname", "field": "firstname" }
+    ],
+    "invalidBodies": [
+      { "id": "PUT-10", "case": "Partial body with only firstname (PUT needs the whole booking)", "body": { "firstname": "OnlyFirstname" } },
+      { "id": "PUT-11", "case": "Empty object", "body": {} }
+    ],
+    "malformedJson": {
+      "id": "PUT-12",
+      "case": "Malformed JSON",
+      "rawBody": "{\"firstname\":"
+    },
+    "invalidFieldValues": [
+      { "id": "PUT-21", "case": "firstname as a number returns 500 (should be 400)", "body": { "firstname": 12345 } }
+    ],
+    "acceptedInvalid": [
+      {
+        "id": "PUT-13",
+        "case": "Text totalprice is accepted and stored as null",
+        "override": { "totalprice": "abc" },
+        "expectedStored": { "totalprice": null }
+      },
+      {
+        "id": "PUT-14",
+        "case": "Checkout before checkin is accepted",
+        "override": { "bookingdates": { "checkin": "2032-05-10", "checkout": "2032-05-01" } },
+        "expectedStored": { "bookingdates": { "checkin": "2032-05-10", "checkout": "2032-05-01" } }
+      },
+      {
+        "id": "PUT-22",
+        "case": "Impossible checkin date is accepted and stored as 0NaN-aN-aN",
+        "override": { "bookingdates": { "checkin": "2032-13-45", "checkout": "2032-05-05" } },
+        "expectedStored": { "bookingdates": { "checkin": "0NaN-aN-aN", "checkout": "2032-05-05" } }
+      }
+    ],
+    "bookingIdInBody": {
+      "id": "PUT-15",
+      "case": "bookingid in the body returns 405 and DELETES the booking (critical defect)",
+      "extraFields": { "bookingid": 1 }
+    },
+    "omittedOptionalField": {
+      "id": "PUT-19",
+      "case": "Leaving out additionalneeds keeps the old value (a full PUT should clear it)",
+      "field": "additionalneeds"
+    },
+    "extraField": {
+      "id": "PUT-20",
+      "case": "Unknown field is ignored and not stored",
+      "override": { "role": "admin" },
+      "absentKeys": ["role"]
+    }
   }
 }

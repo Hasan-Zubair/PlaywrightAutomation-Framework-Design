@@ -416,6 +416,304 @@ export class BookingFlow {
   }
 
   // ==========================================================================
+  //  UPDATE BOOKING (PUT /booking/{id})
+  //  Every method takes the booking to update and a valid token from AuthFlow
+  // ==========================================================================
+
+  // PUT-01 to PUT-06: missing or wrong credentials return 403 and change nothing
+  async updateBookingUnauthorizedNegative(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Unauthorized (Negative Only)---------------------------",
+    );
+
+    const before = await this.api.getBooking(created.bookingId);
+    const data = apiData.updateBooking;
+
+    for (const row of data.unauthorized) {
+      const headers = this.buildAuthHeaders(row, token);
+      console.log(`\x1b[1m${row.id} ${row.case}\x1b[0m`);
+      const { response, body } = await this.api.updateBooking<string>(
+        created.bookingId,
+        BookingFactory.create(),
+        headers,
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+      Assertions.verifyForbidden(response, body, data.forbidden);
+    }
+
+    const unknown = data.unauthorizedUnknownId;
+    console.log(`\x1b[1m${unknown.id} ${unknown.case}\x1b[0m`);
+    const { response, body } = await this.api.updateBooking<string>(
+      unknown.bookingId,
+      BookingFactory.create(),
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+    Assertions.verifyForbidden(response, body, data.forbidden);
+
+    // None of the rejected requests may have changed the booking
+    const after = await this.api.getBooking(created.bookingId);
+    Assertions.verifyBookingUnchanged(after.response, after.body, before.body);
+  }
+
+  // PUT-07, PUT-08: unknown or text id returns 405 (should be 404, known defect)
+  async updateBookingWithUnknownIdNegative(token: string): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Unknown Id (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.updateBooking.unknownIds) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, row.bookingId);
+      const { response, body } = await this.api.updateBooking<string>(
+        row.bookingId,
+        BookingFactory.create(),
+        this.api.getHeadersWithToken(token),
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+      Assertions.verifyMethodNotAllowed(
+        response,
+        body,
+        apiData.updateBooking.methodNotAllowed,
+      );
+    }
+  }
+
+  // PUT-09 to PUT-12 (400) and PUT-21 (500): invalid bodies are rejected and change nothing
+  async updateBookingWithInvalidBodiesNegative(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Invalid Bodies (Negative Only)---------------------------",
+    );
+
+    const before = await this.api.getBooking(created.bookingId);
+    const data = apiData.updateBooking;
+    const headers = this.api.getHeadersWithToken(token);
+
+    for (const row of data.missingFields) {
+      console.log(`\x1b[1m${row.id} ${row.case}\x1b[0m`);
+      const { response, body } = await this.api.updateBookingWithBody(
+        created.bookingId,
+        this.removeField(BookingFactory.create(), row.field),
+        headers,
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+      Assertions.verifyBadRequest(response, body, apiData.booking.badRequest);
+    }
+
+    for (const row of data.invalidBodies) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, JSON.stringify(row.body));
+      const { response, body } = await this.api.updateBookingWithBody(
+        created.bookingId,
+        row.body,
+        headers,
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+      Assertions.verifyBadRequest(response, body, apiData.booking.badRequest);
+    }
+
+    const malformed = data.malformedJson;
+    console.log(`\x1b[1m${malformed.id} ${malformed.case}:\x1b[0m`, malformed.rawBody);
+    const raw = await this.api.updateBookingWithRawBody(
+      created.bookingId,
+      malformed.rawBody,
+      headers,
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", raw.body);
+    Assertions.verifyBadRequest(raw.response, raw.body, apiData.booking.badRequest);
+
+    for (const row of data.invalidFieldValues) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, JSON.stringify(row.body));
+      const { response, body } = await this.api.updateBookingWithBody(
+        created.bookingId,
+        { ...BookingFactory.create(), ...row.body },
+        headers,
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+      Assertions.verifyServerError(response, body, apiData.booking.serverError);
+    }
+
+    // None of the rejected requests may have changed the booking
+    const after = await this.api.getBooking(created.bookingId);
+    Assertions.verifyBookingUnchanged(after.response, after.body, before.body);
+  }
+
+  // PUT-13, PUT-14, PUT-22: invalid values are accepted and stored (known defects)
+  async updateBookingWithInvalidValuesNegative(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Invalid Values Accepted (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.updateBooking.acceptedInvalid) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, JSON.stringify(row.override));
+      const { response, body } = await this.api.updateBookingWithBody<Booking>(
+        created.bookingId,
+        { ...BookingFactory.create(), ...row.override },
+        this.api.getHeadersWithToken(token),
+      );
+      console.log("\x1b[1mUpdate Booking Response:\x1b[0m", JSON.stringify(body));
+      Assertions.verifyUpdatedValues(response, body, row.expectedStored);
+    }
+  }
+
+  // PUT-15: bookingid in the body returns 405 and DELETES the booking (critical defect).
+  // Uses its own booking, because this case destroys it.
+  async updateBookingWithBookingIdInBodyNegative(token: string): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - bookingid In Body (Negative Only)---------------------------",
+    );
+
+    const row = apiData.updateBooking.bookingIdInBody;
+    const booking = BookingFactory.create();
+    const created = await this.api.createBooking(booking);
+    Assertions.verifyBookingCreated(created.response, created.body, booking);
+    const bookingId = created.body.bookingid;
+
+    console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, JSON.stringify(row.extraFields));
+    const { response, body } = await this.api.updateBookingWithBody(
+      bookingId,
+      { ...BookingFactory.create(), ...row.extraFields },
+      this.api.getHeadersWithToken(token),
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", body);
+    Assertions.verifyMethodNotAllowed(
+      response,
+      body,
+      apiData.updateBooking.methodNotAllowed,
+    );
+
+    // The booking no longer exists
+    const after = await this.api.getBooking<string>(bookingId);
+    console.log("\x1b[1mGet Booking After Update:\x1b[0m", after.body);
+    Assertions.verifyBookingNotFound(after.response, after.body, apiData.getBooking.notFound);
+  }
+
+  // PUT-16 (AUTH-21): the token from /auth updates the booking; returns the new state for the next steps
+  async updateBookingPositive(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<{ bookingId: number; booking: Booking }> {
+    console.log(
+      "-------------------------------Update Booking (Positive Only)---------------------------",
+    );
+
+    const booking = BookingFactory.create();
+    const { response, body } = await this.api.updateBooking(
+      created.bookingId,
+      booking,
+      this.api.getHeadersWithToken(token),
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", JSON.stringify(body, null, 2));
+    Assertions.verifyBookingUpdated(response, body, booking);
+
+    // The change is stored, not only echoed back
+    const stored = await this.api.getBooking(created.bookingId);
+    Assertions.verifyBookingDetails(stored.response, stored.body, booking);
+
+    return { bookingId: created.bookingId, booking };
+  }
+
+  // PUT-17: Basic auth works instead of a token
+  async updateBookingWithBasicAuthPositive(
+    created: { bookingId: number; booking: Booking },
+    username: string,
+    password: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Basic Auth (Positive Only)---------------------------",
+    );
+
+    const booking = BookingFactory.create();
+    const { response, body } = await this.api.updateBooking(
+      created.bookingId,
+      booking,
+      this.api.getHeadersWithBasicAuth(username, password),
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", JSON.stringify(body, null, 2));
+    Assertions.verifyBookingUpdated(response, body, booking);
+  }
+
+  // PUT-18: the same token works for more than one update
+  async updateBookingTwiceWithSameTokenPositive(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking Twice - Same Token (Positive Only)---------------------------",
+    );
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const booking = BookingFactory.create();
+      const { response, body } = await this.api.updateBooking(
+        created.bookingId,
+        booking,
+        this.api.getHeadersWithToken(token),
+      );
+      console.log(`\x1b[1mUpdate ${attempt} Response:\x1b[0m`, JSON.stringify(body));
+      Assertions.verifyBookingUpdated(response, body, booking);
+    }
+  }
+
+  // PUT-19: a left-out field keeps its old value (known defect). PUT-20: an unknown field is ignored
+  async updateBookingVariationsPositive(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Update Booking - Variations (Positive Only)---------------------------",
+    );
+
+    const data = apiData.updateBooking;
+    const headers = this.api.getHeadersWithToken(token);
+
+    const omitted = data.omittedOptionalField;
+    const field = omitted.field as keyof Booking;
+    const before = await this.api.getBooking(created.bookingId);
+    console.log(`\x1b[1m${omitted.id} ${omitted.case}\x1b[0m`);
+    const first = await this.api.updateBookingWithBody<Booking>(
+      created.bookingId,
+      this.removeField(BookingFactory.create(), omitted.field),
+      headers,
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", JSON.stringify(first.body));
+    Assertions.verifyOmittedFieldKept(first.response, first.body, field, before.body[field]);
+
+    const extra = data.extraField;
+    console.log(`\x1b[1m${extra.id} ${extra.case}:\x1b[0m`, JSON.stringify(extra.override));
+    const second = await this.api.updateBookingWithBody<Booking>(
+      created.bookingId,
+      { ...BookingFactory.create(), ...extra.override },
+      headers,
+    );
+    console.log("\x1b[1mUpdate Booking Response:\x1b[0m", JSON.stringify(second.body));
+    Assertions.verifyUpdatedValues(second.response, second.body, {}, extra.absentKeys);
+  }
+
+  // Negatives first, then the positives; returns the booking's final state
+  async updateBookingAll(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+    username: string,
+    password: string,
+  ): Promise<{ bookingId: number; booking: Booking }> {
+    await this.updateBookingUnauthorizedNegative(created, token);
+    await this.updateBookingWithUnknownIdNegative(token);
+    await this.updateBookingWithInvalidBodiesNegative(created, token);
+    await this.updateBookingWithInvalidValuesNegative(created, token);
+    await this.updateBookingWithBookingIdInBodyNegative(token);
+    await this.updateBookingWithBasicAuthPositive(created, username, password);
+    await this.updateBookingTwiceWithSameTokenPositive(created, token);
+    await this.updateBookingVariationsPositive(created, token);
+    return this.updateBookingPositive(created, token);
+  }
+
+  // ==========================================================================
   //  HELPERS
   // ==========================================================================
 
@@ -456,6 +754,29 @@ export class BookingFlow {
     const shifted = new Date(`${date}T00:00:00Z`);
     shifted.setUTCDate(shifted.getUTCDate() + days);
     return shifted.toISOString().slice(0, 10);
+  }
+
+  // Turns a data row's "auth" value into request headers:
+  // none → no auth, token → cookie with the row's token, basic → Basic auth with the row's credentials,
+  // bearer → the valid token in an Authorization header (which the API ignores)
+  private buildAuthHeaders(
+    row: { auth: string; token?: string; username?: string; password?: string },
+    validToken: string,
+  ): Record<string, string> | undefined {
+    switch (row.auth) {
+      case "token":
+        return this.api.getHeadersWithToken(row.token ?? "");
+      case "basic":
+        return this.api.getHeadersWithBasicAuth(row.username ?? "", row.password ?? "");
+      case "bearer":
+        // Basic auth headers with the Authorization value replaced by a Bearer token
+        return {
+          ...this.api.getHeadersWithBasicAuth("", ""),
+          Authorization: `Bearer ${validToken}`,
+        };
+      default:
+        return undefined; // the service then sends its default headers, with no auth
+    }
   }
 
   // Copies the booking and deletes one field; "bookingdates.checkin" removes a nested field
