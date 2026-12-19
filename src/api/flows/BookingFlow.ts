@@ -714,6 +714,122 @@ export class BookingFlow {
   }
 
   // ==========================================================================
+  //  DELETE BOOKING (DELETE /booking/{id})
+  // ==========================================================================
+
+  // DEL-01 to DEL-06: missing or wrong credentials return 403 and the booking still exists
+  async deleteBookingUnauthorizedNegative(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Delete Booking - Unauthorized (Negative Only)---------------------------",
+    );
+
+    const before = await this.api.getBooking(created.bookingId);
+    const data = apiData.deleteBooking;
+
+    for (const row of data.unauthorized) {
+      const headers = this.buildAuthHeaders(row, token);
+      console.log(`\x1b[1m${row.id} ${row.case}\x1b[0m`);
+      const { response, body } = await this.api.deleteBooking(created.bookingId, headers);
+      console.log("\x1b[1mDelete Booking Response:\x1b[0m", body);
+      Assertions.verifyForbidden(response, body, apiData.updateBooking.forbidden);
+    }
+
+    const unknown = data.unauthorizedUnknownId;
+    console.log(`\x1b[1m${unknown.id} ${unknown.case}\x1b[0m`);
+    const { response, body } = await this.api.deleteBooking(unknown.bookingId);
+    console.log("\x1b[1mDelete Booking Response:\x1b[0m", body);
+    Assertions.verifyForbidden(response, body, apiData.updateBooking.forbidden);
+
+    // None of the rejected requests may have deleted or changed the booking
+    const after = await this.api.getBooking(created.bookingId);
+    Assertions.verifyBookingUnchanged(after.response, after.body, before.body);
+  }
+
+  // DEL-07, DEL-08: unknown or text id returns 405 (should be 404, known defect)
+  async deleteBookingWithUnknownIdNegative(token: string): Promise<void> {
+    console.log(
+      "-------------------------------Delete Booking - Unknown Id (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.deleteBooking.unknownIds) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, row.bookingId);
+      const { response, body } = await this.api.deleteBooking(
+        row.bookingId,
+        this.api.getHeadersWithToken(token),
+      );
+      console.log("\x1b[1mDelete Booking Response:\x1b[0m", body);
+      Assertions.verifyMethodNotAllowed(response, body, apiData.updateBooking.methodNotAllowed);
+    }
+  }
+
+  // DEL-10 (token) and DEL-09 (the same booking deleted again returns 405).
+  // Run last: the shared booking no longer exists afterwards.
+  async deleteBookingPositive(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Delete Booking (Positive Only)---------------------------",
+    );
+
+    const headers = this.api.getHeadersWithToken(token);
+    const { response, body } = await this.api.deleteBooking(created.bookingId, headers);
+    console.log("\x1b[1mDelete Booking Response:\x1b[0m", body);
+    Assertions.verifyBookingDeleted(response, body, apiData.deleteBooking.deleted);
+
+    // The booking is really gone
+    const after = await this.api.getBooking<string>(created.bookingId);
+    console.log("\x1b[1mGet Booking After Delete:\x1b[0m", after.body);
+    Assertions.verifyBookingNotFound(after.response, after.body, apiData.getBooking.notFound);
+
+    // DEL-09: a second delete of the same booking
+    const again = await this.api.deleteBooking(created.bookingId, headers);
+    console.log("\x1b[1mDelete Again Response:\x1b[0m", again.body);
+    Assertions.verifyMethodNotAllowed(again.response, again.body, apiData.updateBooking.methodNotAllowed);
+  }
+
+  // DEL-11: Basic auth deletes a booking too. Uses its own booking.
+  async deleteBookingWithBasicAuthPositive(
+    username: string,
+    password: string,
+  ): Promise<void> {
+    console.log(
+      "-------------------------------Delete Booking - Basic Auth (Positive Only)---------------------------",
+    );
+
+    const booking = BookingFactory.create();
+    const created = await this.api.createBooking(booking);
+    Assertions.verifyBookingCreated(created.response, created.body, booking);
+    const bookingId = created.body.bookingid;
+
+    const { response, body } = await this.api.deleteBooking(
+      bookingId,
+      this.api.getHeadersWithBasicAuth(username, password),
+    );
+    console.log("\x1b[1mDelete Booking Response:\x1b[0m", body);
+    Assertions.verifyBookingDeleted(response, body, apiData.deleteBooking.deleted);
+
+    const after = await this.api.getBooking<string>(bookingId);
+    Assertions.verifyBookingNotFound(after.response, after.body, apiData.getBooking.notFound);
+  }
+
+  // Negatives first, then the positives; the shared booking is deleted last
+  async deleteBookingAll(
+    created: { bookingId: number; booking: Booking },
+    token: string,
+    username: string,
+    password: string,
+  ): Promise<void> {
+    await this.deleteBookingUnauthorizedNegative(created, token);
+    await this.deleteBookingWithUnknownIdNegative(token);
+    await this.deleteBookingWithBasicAuthPositive(username, password);
+    await this.deleteBookingPositive(created, token);
+  }
+
+  // ==========================================================================
   //  HELPERS
   // ==========================================================================
 
