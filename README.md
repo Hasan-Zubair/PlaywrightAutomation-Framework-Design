@@ -48,13 +48,13 @@ The framework is built in phases, one feature branch and pull request per phase,
 
 ## Test Coverage
 
-74 tests: 46 UI tests and 28 API tests, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
+88 tests: 46 UI tests and 42 API tests, run in Chromium on every pull request and in Chromium, Firefox and WebKit twice a day.
 
 | Area | Spec | Tests | What is covered |
 |---|---|---|---|
 | Auth API | `tests/api/Auth.spec.ts` | 6 | `POST /auth`: 15 invalid-credential cases (wrong, empty, missing, null, wrongly typed values, SQL injection), malformed JSON (400), wrong HTTP method (404), valid login returns a token, every login issues a new token, unknown body fields are ignored |
 | Ping API | `tests/api/Ping.spec.ts` | 4 | `GET /ping`: health check returns 201, unknown and misspelled paths return 404, trailing slash, query string and uppercase path are accepted, `Accept: application/json` still returns plain text |
-| Booking API | `tests/api/Booking.spec.ts` | 18 | `POST /booking` (28 cases): missing fields, invalid bodies, malformed JSON, invalid values the API accepts, valid create, unique ids, accepted variations. `GET /booking` (23 cases): name and date filters, case sensitivity, invalid dates, unique-name exact match, unfiltered list. `GET /booking/{id}` (10 cases): unknown and invalid ids, loosely parsed ids, booking returned exactly as created |
+| Booking API | `tests/api/Booking.spec.ts` | 32 | `POST /booking` (28 cases): missing fields, invalid bodies, malformed JSON, invalid values the API accepts, valid create, unique ids, accepted variations. `GET /booking` (23 cases): name and date filters, case sensitivity, invalid dates, unique-name exact match, unfiltered list. `GET /booking/{id}` (10 cases): unknown and invalid ids, loosely parsed ids, booking returned exactly as created. `PUT /booking/{id}` (22 cases): token, Basic auth and wrongly sent credentials, unknown ids, invalid bodies, invalid values the API accepts, a token reused for several updates, and a check after every rejected request that the booking did not change. `DELETE /booking/{id}` (11 cases): missing and wrong credentials, unknown ids, deleting twice, token and Basic auth deletes followed by a `404` on read |
 | Login | `tests/auth/Login.spec.ts` | 9 | Page title, successful login, and negative cases from CSV (one test per row): empty fields, wrong credentials, locked-out user, case sensitivity |
 | Inventory | `tests/inventory/Inventory.spec.ts` | 15 | Page load, product count and details, sorting (one test per sort option), adding and removing cart items, cart after reload, navigation to cart and product details |
 | Product details | `tests/product/ProductDetails.spec.ts` | 13 | Details of every product (one test per product), add and remove from the details page, Back to products keeps the cart, invalid product ids (one negative test per id) |
@@ -73,8 +73,14 @@ Other behaviour the tests pin down, each marked in its test as a known defect:
 - `POST /booking` returns `500` (not `400`) for a missing field, and accepts invalid values with `200`: a text price is stored as `null`, an impossible date as `0NaN-aN-aN`, and a checkout before the checkin is accepted.
 - `GET /booking` date filters differ from the documentation: `checkin` excludes the exact date, and `checkout` returns bookings that end **on or before** the date instead of after it. An invalid date returns `500`.
 - `GET /booking/{id}` reads `1.5` or `1 OR 1=1` as id `1` instead of rejecting them.
+- `PUT` and `DELETE` on an unknown id return `405 Method Not Allowed` instead of `404`.
+- **`PUT` with a `bookingid` field in the body returns `405` and deletes the booking.** This is the most serious defect found: a malformed update destroys data.
+- `PUT` is not a full replace: a left-out optional field (`additionalneeds`) keeps its old value instead of being cleared.
+- A successful `DELETE` returns `201 Created` instead of `200` or `204`.
 
-Because Restful-Booker is shared with other users, tests never rely on data they did not create: each search uses a booking with a unique generated name, and the unfiltered list is checked for its shape, never its size.
+Because Restful-Booker is shared with other users, tests never rely on data they did not create: each search uses a booking with a unique generated name, and the unfiltered list is checked for its shape, never its size. Write tests use their own bookings, and a test that destroys a booking (`PUT-15`, `DEL-11`) creates a separate one first. Restful-Booker also resets its data periodically; a reset during a run can remove a booking between creating and reading it, which the CI retry covers.
+
+`PATCH /booking/{id}` is deliberately not covered: it uses the same auth, service, assertion and flow patterns as `PUT`, so it would add test count without showing anything new.
 
 ---
 
@@ -323,7 +329,7 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 | **4. CSV data-driven testing** | CSV as a data source, extended negative testing | ✅ Done: invalid-login negative tests come from `invalidLogins.csv` through `CsvReader` |
 | **5. Unified data reader** | One utility for CSV, Excel and JSON (Strategy pattern) | ⏭️ Skipped: JSON and CSV already cover the data-driven goal; a third format would add code without adding new value |
 | **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | ✅ Done: PR Checks on every pull request, scheduled 3-browser Regression twice a day, reports uploaded as artifacts |
-| **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | 🚧 In progress: auth, ping, create booking, search bookings and get booking done (28 tests covering 88 cases), with a faker-based data factory; update, partial update and delete are next |
+| **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | ✅ Done: auth, ping, create, search, get, update and delete (42 tests covering 121 cases), with a faker-based data factory |
 | **8. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
 
 ---

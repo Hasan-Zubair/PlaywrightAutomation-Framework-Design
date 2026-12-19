@@ -196,3 +196,45 @@ test.describe.serial("Update Booking API Tests", () => {
     await appPage.bookingFlow.updateBookingVariationsPositive(created, token);
   });
 });
+
+test.describe.serial("Delete Booking API Tests", () => {
+  let appPage: AppPage;
+  let token: string;
+  let created: { bookingId: number; booking: Booking };
+  const username = process.env.API_USERNAME!;
+  const password = process.env.API_PASSWORD!;
+
+  test.beforeEach(async ({ page, request }) => {
+    appPage = new AppPage(page, request);
+  });
+
+  //Setup: a token from /auth and one booking to delete
+  test("Get a token and create a booking to delete", async () => {
+    ({ token } = await appPage.authFlow.authenticatePositive(username, password));
+    created = await appPage.bookingFlow.createBookingPositive();
+  });
+
+  // ==================== NEGATIVE ====================
+
+  //DEL-01 to DEL-06: missing or wrong credentials return 403 and the booking still exists
+  test("Verify deleting without valid credentials returns Forbidden", async () => {
+    await appPage.bookingFlow.deleteBookingUnauthorizedNegative(created, token);
+  });
+
+  //DEL-07, DEL-08: unknown or text id returns 405 (known defect)
+  test("Verify deleting an unknown booking id returns Method Not Allowed", async () => {
+    await appPage.bookingFlow.deleteBookingWithUnknownIdNegative(token);
+  });
+
+  // ==================== POSITIVE ====================
+
+  //DEL-11: Basic auth deletes a booking
+  test("Verify deleting a booking with Basic auth", async () => {
+    await appPage.bookingFlow.deleteBookingWithBasicAuthPositive(username, password);
+  });
+
+  //DEL-10, DEL-09: the token deletes the booking, GET returns 404, a second delete returns 405
+  test("Verify deleting a booking with a token removes it", async () => {
+    await appPage.bookingFlow.deleteBookingPositive(created, token);
+  });
+});

@@ -225,4 +225,18 @@ export class BookingAssertions {
     expect(response.status()).toBe(200);
     expect(body[field]).toEqual(previousValue);
   }
+
+  // ==================== DELETE (DELETE /booking/{id}) ====================
+  // DEL-01 to DEL-06 reuse verifyForbidden + verifyBookingUnchanged; DEL-07 to DEL-09 reuse verifyMethodNotAllowed.
+  // The follow-up GET after a delete uses verifyBookingNotFound.
+
+  /** Positive: DEL-10, DEL-11. A successful delete returns 201 "Created", where 200 or 204 is expected (known defect) */
+  static verifyBookingDeleted(
+    response: APIResponse,
+    body: string,
+    expected: ExpectedTextResponse,
+  ): void {
+    expect(response.status()).toBe(expected.expectedStatus);
+    expect(body).toBe(expected.expectedText);
+  }
 }

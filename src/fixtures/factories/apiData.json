@@ -381,5 +381,27 @@
       "override": { "role": "admin" },
       "absentKeys": ["role"]
     }
+  },
+  "deleteBooking": {
+    "deleted": {
+      "expectedStatus": 201,
+      "expectedText": "Created"
+    },
+    "unauthorized": [
+      { "id": "DEL-01", "case": "No token", "auth": "none" },
+      { "id": "DEL-02", "case": "Wrong token", "auth": "token", "token": "abc123wrong" },
+      { "id": "DEL-03", "case": "Empty token", "auth": "token", "token": "" },
+      { "id": "DEL-04", "case": "Wrong Basic auth credentials", "auth": "basic", "username": "wronguser", "password": "wrongpass" },
+      { "id": "DEL-05", "case": "Valid token sent as a Bearer header (only the cookie is read)", "auth": "bearer" }
+    ],
+    "unauthorizedUnknownId": {
+      "id": "DEL-06",
+      "case": "No token on an unknown id (auth is checked before the id)",
+      "bookingId": "999999999"
+    },
+    "unknownIds": [
+      { "id": "DEL-07", "case": "Id that does not exist (should be 404)", "bookingId": "999999999" },
+      { "id": "DEL-08", "case": "Text id (should be 404)", "bookingId": "abc" }
+    ]
   }
 }
