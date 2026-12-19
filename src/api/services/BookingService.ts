@@ -177,4 +177,18 @@ export class BookingService {
     const responseBody = await Helper.safeParseJson<string>(response);
     return { response, body: responseBody };
   }
+
+  // ==================== DELETE (DELETE /booking/{id}) ====================
+
+  // Every DELETE response is plain text: "Created" (201), "Forbidden" (403) or "Method Not Allowed" (405)
+  async deleteBooking(
+    id: number | string,
+    headers: Record<string, string> = this.headers,
+  ): Promise<ApiResult<string>> {
+    const response = await this.request.delete(this.endpoints.bookingById(id), {
+      headers,
+    });
+    const responseBody = await Helper.safeParseJson<string>(response);
+    return { response, body: responseBody };
+  }
 }
