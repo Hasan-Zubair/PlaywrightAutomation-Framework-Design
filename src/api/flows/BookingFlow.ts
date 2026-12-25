@@ -404,6 +404,86 @@ export class BookingFlow {
     }
   }
 
+  // GET-11: an unknown id requested as XML still returns 404 in plain text
+  async getBookingAsXmlNotFoundNegative(): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking As XML - Not Found (Negative Only)---------------------------",
+    );
+
+    const data = apiData.getBooking;
+    const row = data.xmlUnknownId;
+    console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, row.bookingId);
+    const { response, body } = await this.api.getBookingAsXml(row.bookingId, data.xmlAccept);
+    console.log("\x1b[1mGet Booking Response:\x1b[0m", body);
+    Assertions.verifyBookingNotFound(response, body, data.notFound);
+  }
+
+  // GET-12 to GET-14: other Accept headers return 418 (should be 406 or 200, known defect)
+  async getBookingWithUnsupportedAcceptNegative(created: {
+    bookingId: number;
+    booking: Booking;
+  }): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking - Unsupported Accept (Negative Only)---------------------------",
+    );
+
+    for (const row of apiData.getBooking.unsupportedAccepts) {
+      console.log(`\x1b[1m${row.id} ${row.case}:\x1b[0m`, row.accept);
+      const { response, body } = await this.api.getBookingAsXml(created.bookingId, row.accept);
+      console.log("\x1b[1mGet Booking Response:\x1b[0m", body);
+      Assertions.verifyUnsupportedAccept(response, body, apiData.getBooking.teapot);
+    }
+  }
+
+  // GET-15 to GET-17: full booking, escaped special characters, optional field left out
+  async getBookingAsXmlPositive(created: {
+    bookingId: number;
+    booking: Booking;
+  }): Promise<void> {
+    console.log(
+      "-------------------------------Get Booking As XML (Positive Only)---------------------------",
+    );
+
+    const data = apiData.getBooking;
+
+    // GET-15: the shared booking
+    console.log(`\x1b[1m${data.xmlDetails.id} ${data.xmlDetails.case}\x1b[0m`);
+    const full = await this.api.getBookingAsXml(created.bookingId, data.xmlAccept);
+    console.log("\x1b[1mGet Booking Response:\x1b[0m", full.body);
+    Assertions.verifyBookingXml(full.response, full.body, created.booking, data.xmlContentType);
+
+    // GET-16: its own booking, with characters XML must escape
+    const special = data.xmlSpecialCharacters;
+    console.log(`\x1b[1m${special.id} ${special.case}:\x1b[0m`, JSON.stringify(special.override));
+    const specialBooking = BookingFactory.create(special.override);
+    const specialCreated = await this.api.createBooking(specialBooking);
+    Assertions.verifyBookingCreated(specialCreated.response, specialCreated.body, specialBooking);
+    const escaped = await this.api.getBookingAsXml(specialCreated.body.bookingid, data.xmlAccept);
+    console.log("\x1b[1mGet Booking Response:\x1b[0m", escaped.body);
+    Assertions.verifyBookingXml(escaped.response, escaped.body, specialBooking, data.xmlContentType);
+
+    // GET-17: its own booking, created without the optional field
+    const optional = data.xmlOptionalField;
+    console.log(`\x1b[1m${optional.id} ${optional.case}\x1b[0m`);
+    const requestBody = this.removeField(BookingFactory.create(), optional.field);
+    const optionalCreated = await this.api.createBookingWithBody<CreatedBooking>(requestBody);
+    Assertions.verifyStoredValues(
+      optionalCreated.response,
+      optionalCreated.body,
+      requestBody,
+      [optional.field],
+    );
+    const without = await this.api.getBookingAsXml(optionalCreated.body.bookingid, data.xmlAccept);
+    console.log("\x1b[1mGet Booking Response:\x1b[0m", without.body);
+    // The stored booking was just checked against what was sent
+    Assertions.verifyBookingXml(
+      without.response,
+      without.body,
+      optionalCreated.body.booking,
+      data.xmlContentType,
+    );
+  }
+
   // Negatives first, then the positives
   async getBookingAll(created: {
     bookingId: number;
@@ -411,8 +491,11 @@ export class BookingFlow {
   }): Promise<void> {
     await this.getBookingNotFoundNegative();
     await this.getBookingWithLooseIdNegative();
+    await this.getBookingAsXmlNotFoundNegative();
+    await this.getBookingWithUnsupportedAcceptNegative(created);
     await this.getBookingPositive(created);
     await this.getBookingWithIdVariationsPositive(created);
+    await this.getBookingAsXmlPositive(created);
   }
 
   // ==========================================================================

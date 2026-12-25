@@ -119,7 +119,7 @@ export class BookingAssertions {
 
   // ==================== GET BOOKING (GET /booking/{id}) ====================
 
-  /** Negative: GET-01 to GET-05. Unknown or invalid id (404, plain text) */
+  /** Negative: GET-01 to GET-05, GET-11. Unknown or invalid id (404, plain text, also when XML is requested) */
   static verifyBookingNotFound(
     response: APIResponse,
     body: string,
@@ -151,6 +151,57 @@ export class BookingAssertions {
   ): void {
     expect(response.status()).toBe(200);
     expect(body).toEqual(expectedBooking);
+  }
+
+  /** Negative: GET-12 to GET-14. Any Accept header other than an exact supported type returns 418, where 406 or 200 is expected (known defect) */
+  static verifyUnsupportedAccept(
+    response: APIResponse,
+    body: string,
+    expected: ExpectedTextResponse,
+  ): void {
+    expect(response.status()).toBe(expected.expectedStatus);
+    expect(body).toBe(expected.expectedText);
+  }
+
+  /**
+   * Positive: GET-15 to GET-17. The whole XML document matches the created booking.
+   * The Content-Type is text/html, where application/xml is expected (known defect).
+   */
+  static verifyBookingXml(
+    response: APIResponse,
+    body: string,
+    expectedBooking: Booking,
+    expectedContentType: string,
+  ): void {
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe(expectedContentType);
+    expect(body).toBe(BookingAssertions.toExpectedXml(expectedBooking));
+  }
+
+  // The XML the API returns for a booking; additionalneeds is left out when the booking has none
+  private static toExpectedXml(booking: Booking): string {
+    const escape = (value: string): string =>
+      value.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+
+    const lines = [
+      "<?xml version='1.0'?>",
+      "<booking>",
+      `    <firstname>${escape(booking.firstname)}</firstname>`,
+      `    <lastname>${escape(booking.lastname)}</lastname>`,
+      `    <totalprice>${booking.totalprice}</totalprice>`,
+      `    <depositpaid>${booking.depositpaid}</depositpaid>`,
+      "    <bookingdates>",
+      `        <checkin>${booking.bookingdates.checkin}</checkin>`,
+      `        <checkout>${booking.bookingdates.checkout}</checkout>`,
+      "    </bookingdates>",
+    ];
+    if (booking.additionalneeds !== undefined) {
+      lines.push(
+        `    <additionalneeds>${escape(booking.additionalneeds)}</additionalneeds>`,
+      );
+    }
+    lines.push("</booking>");
+    return lines.join("\n");
   }
 
   // ==================== UPDATE (PUT /booking/{id}) ====================

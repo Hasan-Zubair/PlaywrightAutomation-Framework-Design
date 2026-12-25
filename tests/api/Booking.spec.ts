@@ -117,6 +117,16 @@ test.describe.serial("Get Booking API Tests", () => {
     await appPage.bookingFlow.getBookingWithLooseIdNegative();
   });
 
+  //GET-11: an unknown id requested as XML returns 404
+  test("Verify an unknown booking id requested as XML returns Not Found", async () => {
+    await appPage.bookingFlow.getBookingAsXmlNotFoundNegative();
+  });
+
+  //GET-12 to GET-14: other Accept headers return 418 (known defect)
+  test("Verify unsupported Accept headers are rejected", async () => {
+    await appPage.bookingFlow.getBookingWithUnsupportedAcceptNegative(created);
+  });
+
   // ==================== POSITIVE ====================
 
   //GET-08: the booking is returned exactly as created
@@ -127,6 +137,11 @@ test.describe.serial("Get Booking API Tests", () => {
   //GET-09, GET-10: leading zeros and surrounding spaces still find the booking
   test("Verify id variations still return the booking", async () => {
     await appPage.bookingFlow.getBookingWithIdVariationsPositive(created);
+  });
+
+  //GET-15 to GET-17: full booking, escaped special characters, optional field left out
+  test("Verify getting a booking as XML returns its details", async () => {
+    await appPage.bookingFlow.getBookingAsXmlPositive(created);
   });
 });
 

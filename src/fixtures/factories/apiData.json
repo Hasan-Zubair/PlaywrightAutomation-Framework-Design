@@ -303,7 +303,37 @@
     "idVariations": [
       { "id": "GET-09", "case": "Id with leading zeros", "path": "000{id}" },
       { "id": "GET-10", "case": "Id with spaces around it", "path": " {id} " }
-    ]
+    ],
+    "xmlAccept": "application/xml",
+    "xmlContentType": "text/html; charset=utf-8",
+    "teapot": {
+      "expectedStatus": 418,
+      "expectedText": "I'm a Teapot"
+    },
+    "xmlUnknownId": {
+      "id": "GET-11",
+      "case": "Unknown id requested as XML",
+      "bookingId": "999999999"
+    },
+    "unsupportedAccepts": [
+      { "id": "GET-12", "case": "text/xml is not supported (should be 406)", "accept": "text/xml" },
+      { "id": "GET-13", "case": "Uppercase media type is rejected (should be 200)", "accept": "APPLICATION/XML" },
+      { "id": "GET-14", "case": "Two accepted types are rejected (should be 200)", "accept": "application/xml, application/json" }
+    ],
+    "xmlDetails": {
+      "id": "GET-15",
+      "case": "Booking returned as XML (Content-Type should be application/xml)"
+    },
+    "xmlSpecialCharacters": {
+      "id": "GET-16",
+      "case": "Special characters are escaped in the XML",
+      "override": { "firstname": "<b>A&B</b>" }
+    },
+    "xmlOptionalField": {
+      "id": "GET-17",
+      "case": "additionalneeds is left out of the XML when the booking has none",
+      "field": "additionalneeds"
+    }
   },
   "updateBooking": {
     "forbidden": {

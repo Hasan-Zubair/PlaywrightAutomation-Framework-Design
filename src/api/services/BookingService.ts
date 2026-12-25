@@ -134,6 +134,18 @@ export class BookingService {
     return { response, body: responseBody };
   }
 
+  // The Accept header is sent exactly as given; the XML (or the error text) comes back as a string
+  async getBookingAsXml(
+    id: number | string,
+    accept: string,
+  ): Promise<ApiResult<string>> {
+    const response = await this.request.get(this.endpoints.bookingById(id), {
+      headers: { ...this.headers, Accept: accept },
+    });
+    const responseBody = await Helper.safeParseJson<string>(response);
+    return { response, body: responseBody };
+  }
+
   // ==================== UPDATE (PUT /booking/{id}) ====================
 
   // T defaults to Booking; negative cases use <string> for the 403 / 405 / 400 text
