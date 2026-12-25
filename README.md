@@ -3,7 +3,7 @@
 [![PR Checks](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/pr-checks.yml)
 [![Regression](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/regression.yml/badge.svg)](https://github.com/Hasan-Zubair/PlaywrightAutomation-Framework-Design/actions/workflows/regression.yml)
 
-A test automation framework built from scratch with **Playwright** and **TypeScript**, designed around the **Page Object Model** and **SOLID** principles. It covers UI and API testing, data-driven testing from JSON and CSV, negative testing, and CI/CD integration.
+A test automation framework built from scratch with **Playwright** and **TypeScript**, designed around the **Page Object Model** and **SOLID** principles. It covers UI and API testing, data-driven testing from JSON and CSV, negative testing, CI/CD integration, and an **agentic QA workflow**: AI agents and skills that plan, generate and review tests in the framework's own pattern.
 
 The framework is built in phases, one feature branch and pull request per phase, so the commit history shows how it was designed and grown step by step.
 
@@ -26,6 +26,7 @@ The framework is built in phases, one feature branch and pull request per phase,
 - [Scripts](#scripts)
 - [CI/CD](#cicd)
   - [GitHub Actions setup checklist](#github-actions-setup-checklist)
+- [Agentic QA Workflow](#agentic-qa-workflow)
 - [Conventions](#conventions)
 - [Roadmap](#roadmap)
 - [Git Workflow](#git-workflow)
@@ -43,6 +44,8 @@ The framework is built in phases, one feature branch and pull request per phase,
 | csv-parse | Reads CSV test data into typed objects |
 | @faker-js/faker | Generates synthetic API request data (booking names, prices, dates) |
 | GitHub Actions | CI/CD: a fast check on every pull request and a scheduled full regression |
+| [Claude Code](https://claude.com/claude-code) | Agentic QA workflow: project rules, skills and agents for planning, generating and reviewing tests |
+| [Playwright Test Agents](https://playwright.dev/docs/test-agents) + Playwright MCP | Planner and generator agents; the generator drives a live browser to observe real locators and texts |
 
 ---
 
@@ -141,6 +144,13 @@ flowchart TD
 ## Project Structure
 
 ```
+├── .claude/               # Agentic QA workflow (see "Agentic QA Workflow")
+│   ├── agents/            # playwright-test-planner, playwright-test-generator, qa-automation-reviewer
+│   ├── skills/            # qa-automation-pro (references + audit script), qa-test-reviewer
+│   └── rules/             # Folder-scoped rules: api-layer, ui-layer, test-data
+├── specs/                 # Test plans written by the planner agent
+├── CLAUDE.md              # Project rules loaded in every AI session
+├── .mcp.json              # Playwright MCP server used by the planner and generator agents
 ├── .github/
 │   ├── workflows/
 │   │   ├── pr-checks.yml  # Gate on every push and pull request (typecheck + tests in Chromium)
@@ -300,6 +310,63 @@ The steps to get CI running for this repository, for example on a fork. Steps 1�
 
 ---
 
+## Agentic QA Workflow
+
+The repository includes an AI layer for [Claude Code](https://claude.com/claude-code) that works the way a QA engineer
+does: plan from requirements, check what is already covered, generate tests in the framework's own pattern,
+prove them with quality gates, and get an independent review. The agents follow this framework's conventions
+(AppPage, services, assertions and flows, case IDs, `apiData.json`) instead of writing generic Playwright code.
+
+```mermaid
+flowchart LR
+    R[Request /<br/>requirements] --> P[Planner agent<br/>specs/&lt;feature&gt;.md]
+    P --> H{Human review<br/>of the plan}
+    H --> G[Generator agent<br/>+ qa-automation-pro skill]
+    G --> Q[Quality gates<br/>typecheck · audit · run · x3]
+    Q --> V[Reviewer agent<br/>read-only report]
+    V --> M[Pull request<br/>+ PR Checks]
+```
+
+### Building blocks
+
+| Layer | File(s) | What it does |
+|---|---|---|
+| **Rules** (always loaded) | `CLAUDE.md` | Commands, architecture and the rules that always apply: house pattern, case IDs, synthetic data, never weaken a test, no config or git changes without approval |
+| **Rules** (per folder) | `.claude/rules/` | `api-layer`, `ui-layer` and `test-data` rules, loaded only when working in the matching folders |
+| **Skill** | `.claude/skills/qa-automation-pro/` | The framework's playbook: modes for adding API endpoints and pages, designing cases, triaging failures and auditing. References for the architecture, the API and UI layers, test design, quality gates, CI triage and the confirmed behaviour of the systems under test |
+| **Skill** | `.claude/skills/qa-test-reviewer/` | A senior review checklist tailored to this repo (assertions, flakiness, locators, layering, shared state, case IDs, coverage, secrets), with severities and a scorecard |
+| **Agent** | `playwright-test-planner` | Turns requirements into a test plan in `specs/`: requirement list, questions for the business, existing coverage, new scenarios with case IDs and priorities, and traceability. Writes no code |
+| **Agent** | `playwright-test-generator` | Replays each planned scenario in a live browser to observe the real locators and texts, then writes data files, page objects, `AppPage` getters and specs with the `qa-automation-pro` skill, and runs the quality gates. Reports any difference between the requirements and the app instead of hiding it |
+| **Agent** | `qa-automation-reviewer` | Independent, read-only review of a branch or the whole suite, with every finding checked against the code |
+| **Script** | `qa-automation-pro/scripts/audit.mjs` | Checks the house rules automatically: no `expect` in services or flows, the `Assertions` alias, `.only`, hard waits, positional locators, data rows without `id`/`case`, duplicate case IDs, a tracked `.env` |
+
+### Built-in safeguards
+
+- **Proof over claims:** a change is done only when typecheck, the audit, the spec and a 3x stability run
+  (no retries) pass, and a mutation check shows a key assertion fails when the expected value is wrong.
+- **Tests are never weakened to pass:** no added waits, retries, skips or looser assertions. Application defects
+  are asserted explicitly and listed under "Known behaviour".
+- **Independent review:** the reviewer agent is read-only and did not write the code it reviews.
+- **No secrets or personal data:** credentials stay in `.env` / CI secrets, and all test data is synthetic.
+
+### Try it
+
+With Claude Code open in the repository:
+
+```text
+> Run the house-rules audit
+> Design the test cases for PATCH /booking/{id}
+> Use the playwright-test-planner agent to plan the cart checkout
+> Use the playwright-test-generator agent to automate specs/<feature>.md
+> Review my branch with the qa-automation-reviewer agent
+> The last regression run failed: what broke?
+```
+
+Deliberate choices: Playwright's healer agent is not used (failing tests are triaged by root cause instead of
+patched automatically), and there is no Azure DevOps or Jira integration yet.
+
+---
+
 ## Conventions
 
 | Item | Convention | Example |
@@ -332,6 +399,7 @@ Test data lives in `src/fixtures/`. JSON files are imported with the `@fixtures/
 | **6. CI/CD integration** | GitHub Actions: tests triggered on every deployment and on scheduled jobs, published reports | ✅ Done: PR Checks on every pull request, scheduled 3-browser Regression twice a day, reports uploaded as artifacts |
 | **7. API testing** | Layered API architecture (services → assertions → flows) against a public REST API, positive and negative cases, synthetic request data | ✅ Done: auth, ping, create, search, get, update and delete (46 tests covering 128 cases), with a faker-based data factory |
 | **8. BDD layer** | Gherkin feature files on top of the existing page objects and flows, using `playwright-bdd` | 💡 Future |
+| **9. Agentic QA workflow** | AI agents and skills that plan, generate and review tests following the framework's conventions | ✅ Done: project rules, `qa-automation-pro` and `qa-test-reviewer` skills, planner, generator and reviewer agents, house-rules audit script |
 
 ---
 
