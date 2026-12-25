@@ -23,8 +23,10 @@ proven by running the gates, not just claimed.
 | automate a new API endpoint or add API cases | **API endpoint** | architecture.md, api-layer.md, test-design.md |
 | add a page, component or UI spec | **UI page** | architecture.md, ui-layer.md, test-design.md |
 | turn an API doc, story or page into a case table | **Design** | test-design.md |
+| automate a test plan from `specs/` (written by the `playwright-test-planner` agent) | **From plan**: the plan replaces Phase 2; start at Phase 1 for the observed locators, then Phases 3–6 | architecture.md, ui-layer.md, test-design.md |
 | understand a red CI run or a flaky test | **Triage** | ci-triage.md, known-behaviour.md |
 | check code against the house rules | **Audit** | quality-gates.md, then run `scripts/audit.mjs` |
+| a full review of a branch, PR or the suite | **Review** | use the `qa-automation-reviewer` agent (or the `qa-test-reviewer` skill) |
 
 ## Workflow: API endpoint and UI page modes
 
@@ -59,7 +61,12 @@ Read references/quality-gates.md and run every gate. A change is done only when 
 3. The new spec on Chromium, then `--repeat-each=3 --retries=0` on it
 4. Mutation check: show that at least one key assertion fails when the expected value is wrong
 
-### Phase 5: Report
+### Phase 5: Independent review
+Delegate a review of the change to the `qa-automation-reviewer` agent (read-only). If agents are not available,
+run the `qa-test-reviewer` skill as a separate, sceptical pass. Fix every Blocker and Major, re-run Phase 4
+step 3, and list what was fixed and what was consciously left.
+
+### Phase 6: Report
 Use the report format in references/quality-gates.md: what changed, gate evidence, defects found in the app
 (add them to the README "Known behaviour" list), what is not covered and why.
 
